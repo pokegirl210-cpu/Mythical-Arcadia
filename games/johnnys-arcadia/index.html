@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Johnny's Arcadia — Vertical Slice</title>
+    <link rel="stylesheet" href="hark.css" />
+    <link rel="stylesheet" href="hark-hero.css" />
+    <style>
+      :root {
+        --x-sky: #0d0b1f;
+        --x-sky-2: #1c1740;
+        --x-bone: #ece4d4;
+        --x-bone-dim: #b9b0a0;
+        --x-ember: #f08a3c;
+        --x-ember-deep: #c4621d;
+        --x-crystal: #7fd3f0;
+        --x-gold: #d9b45a;
+        --x-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+        color-scheme: dark;
+      }
+      html, body { background: var(--x-sky); }
+      body { color: var(--x-bone); }
+      .x-sky {
+        position: fixed; inset: 0; z-index: 0; pointer-events: none;
+        background: radial-gradient(120% 80% at 50% 0%, var(--x-sky-2) 0%, var(--x-sky) 60%, #07060f 100%);
+      }
+      .x-sky svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .x-game {
+        position: relative; z-index: 1;
+        min-height: 100vh; min-height: 100dvh;
+        max-width: 680px; margin: 0 auto;
+        padding: 0 var(--gutter) 24px;
+        display: flex; flex-direction: column;
+      }
+      .x-bar {
+        position: sticky; top: 0; z-index: 3;
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        padding: 10px 0;
+        background: linear-gradient(var(--x-sky) 70%, transparent);
+      }
+      .x-bar__title {
+        margin: 0; font: var(--type-label); font-family: var(--sans), system-ui, sans-serif;
+        letter-spacing: 0.04em; color: var(--x-gold);
+      }
+      .x-bar__title span { color: var(--x-bone-dim); font-weight: var(--weight-regular); }
+      .x-btn-small {
+        min-height: var(--tap); padding: 0 16px; border-radius: var(--r-pill);
+        border: 1px solid var(--x-gold); background-color: #1d1824;
+        color: var(--x-gold); font: var(--type-label); font-family: var(--sans), system-ui, sans-serif;
+        cursor: pointer; white-space: nowrap;
+      }
+      .x-btn-small:hover { background-color: #322a2a; }
+      .x-goal {
+        margin: 0 0 8px; padding: 10px 14px; border-radius: var(--r-s);
+        border: 1px solid rgba(127, 211, 240, 0.28); background-color: #14172c;
+        font: var(--type-small); font-family: var(--sans), system-ui, sans-serif; color: var(--x-crystal);
+      }
+      .x-goal[hidden] { display: none; }
+      .x-stage { flex: 1; padding: 16px 0 24px; transition: opacity 320ms var(--ease-out), transform 320ms var(--ease-out); }
+      .x-stage.is-out { opacity: 0; transform: translateY(6px); }
+      .x-kicker {
+        margin: 0 0 6px; font: var(--type-caption); font-family: var(--sans), system-ui, sans-serif;
+        letter-spacing: 0.14em; text-transform: uppercase; color: var(--x-ember);
+      }
+      .x-scene-title {
+        margin: 0 0 16px; font-family: var(--x-serif); font-weight: 600;
+        font-size: clamp(26px, 6vw, 34px); line-height: 1.15; color: var(--x-bone); outline: none;
+      }
+      .x-text p {
+        margin: 0 0 14px; font-family: var(--x-serif); font-size: 19px; line-height: 1.6; color: var(--x-bone);
+      }
+      .x-text p.x-quiet { color: var(--x-bone-dim); font-style: italic; }
+      .x-text q, .x-text .x-say { color: var(--x-gold); }
+      .x-choices { display: grid; gap: 10px; margin: 22px 0 0; padding: 0; list-style: none; }
+      .x-choice {
+        width: 100%; min-height: 56px; padding: 12px 18px; text-align: left;
+        border: 1.5px solid var(--x-ember); border-radius: var(--r-m);
+        background-color: #1b1321; color: var(--x-bone);
+        font-family: var(--x-serif); font-size: 18px; line-height: 1.35; cursor: pointer;
+        transition: background var(--dur-quick) var(--ease-out), transform var(--dur-quick) var(--ease-out);
+      }
+      .x-choice:hover { background-color: #311f24; }
+      .x-choice:active { transform: scale(0.99); }
+      .x-choice:focus-visible, .x-btn-small:focus-visible { outline: 2px solid var(--x-crystal); outline-offset: 3px; }
+      .x-choice small {
+        display: block; margin-top: 2px; font: var(--type-caption); font-family: var(--sans), system-ui, sans-serif; color: var(--x-bone-dim);
+      }
+      .x-choice.is-seen { border-color: rgba(240, 138, 60, 0.45); }
+      .x-choice.is-seen small { color: var(--x-crystal); }
+      .x-choice:disabled {
+        cursor: not-allowed; border-color: rgba(185, 176, 160, 0.3); background-color: var(--x-sky);
+        color: var(--x-bone-dim); text-decoration: line-through; opacity: 0.75;
+      }
+      .x-choice:disabled small { text-decoration: none; display: inline; margin-left: 6px; }
+      .x-choice--go { border-color: var(--x-gold); background-color: #211c25; }
+      .x-choice--go:hover { background-color: #322a2a; }
+      .x-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 8px 0 4px; }
+      .x-stat {
+        padding: 14px 10px; border-radius: var(--r-m); text-align: center;
+        border: 1px solid rgba(217, 180, 90, 0.35); background-color: #191522;
+      }
+      .x-stat b { display: block; font-family: var(--x-serif); font-size: 30px; color: var(--x-gold); font-weight: 600; }
+      .x-stat span { font: var(--type-caption); font-family: var(--sans), system-ui, sans-serif; color: var(--x-bone-dim); }
+      .x-foot {
+        margin: 0; padding-top: 16px; border-top: 1px solid rgba(236, 228, 212, 0.12);
+        font: var(--type-caption); font-family: var(--sans), system-ui, sans-serif; color: var(--x-bone-dim);
+      }
+      /* bestiary overlay */
+      .x-overlay {
+        position: fixed; inset: 0; z-index: 10; display: flex; align-items: flex-end; justify-content: center;
+        background: rgba(5, 4, 12, 0.72); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+      }
+      .x-overlay[hidden] { display: none; }
+      .x-book {
+        width: 100%; max-width: 640px; max-height: 88vh; max-height: 88dvh; overflow-y: auto;
+        padding: 20px var(--gutter) 28px; border-radius: var(--r-l) var(--r-l) 0 0;
+        background: #f1e8d6; color: #231c14; box-shadow: var(--hark-shadow);
+      }
+      @media (min-width: 700px) { .x-overlay { align-items: center; } .x-book { border-radius: var(--r-l); } }
+      .x-book__top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+      .x-book h2 { margin: 0; font-family: var(--x-serif); font-size: 26px; font-weight: 600; }
+      .x-book h3 {
+        margin: 22px 0 8px; font: var(--type-caption); font-family: var(--sans), system-ui, sans-serif;
+        letter-spacing: 0.14em; text-transform: uppercase; color: #8a4a17;
+      }
+      .x-book p, .x-book li { font-family: var(--x-serif); font-size: 17px; line-height: 1.5; }
+      .x-book ul { margin: 0; padding-left: 20px; }
+      .x-book .x-close {
+        min-height: var(--tap); padding: 0 16px; border-radius: var(--r-pill); border: 1px solid #231c14;
+        background: transparent; color: #231c14; font: var(--type-label); font-family: var(--sans), system-ui, sans-serif; cursor: pointer;
+      }
+      .x-empty { color: #6b5f50; font-style: italic; }
+      .x-page {
+        margin-top: 8px; padding: 16px; border-radius: var(--r-m);
+        border: 1px solid rgba(35, 28, 20, 0.2); background: rgba(255, 255, 255, 0.45);
+      }
+      .x-page__name { margin: 0; font-family: var(--x-serif); font-size: 22px; font-weight: 600; }
+      .x-page__sci { margin: 2px 0 10px; font-style: italic; color: #6b5f50; }
+      .x-page dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0 0 10px; font-family: var(--x-serif); font-size: 16px; }
+      .x-page dt { color: #6b5f50; }
+      .x-page dd { margin: 0; }
+      .x-margin {
+        margin: 12px 0 0; padding: 10px 12px; border-left: 3px solid #c4621d;
+        font-family: "Segoe Script", "Bradley Hand", "Snell Roundhand", cursive, var(--x-serif) !important;
+        color: #8a4a17; transform: rotate(-0.6deg);
+      }
+      .x-scribble { color: #4a3f33; }
+      /* toast */
+      .x-toast {
+        position: fixed; left: 50%; bottom: 24px; z-index: 20; transform: translate(-50%, 20px);
+        padding: 12px 20px; border-radius: var(--r-pill); background: var(--x-gold); color: #1a1408;
+        font: var(--type-label); font-family: var(--sans), system-ui, sans-serif; box-shadow: var(--hark-shadow);
+        opacity: 0; pointer-events: none; transition: opacity 260ms var(--ease-out), transform 260ms var(--ease-out);
+      }
+      .x-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+      @media (prefers-reduced-motion: reduce) {
+        .x-stage, .x-toast, .x-choice { transition: none; }
+      }
+      @media (max-width: 380px) { .x-bar__title span { display: none; } }
+    </style>
+  </head>
+  <body>
+    <div class="x-sky" aria-hidden="true">
+      <svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <radialGradient id="mglow"><stop offset="0" stop-color="#ece4d4" stop-opacity="0.35" /><stop offset="1" stop-color="#ece4d4" stop-opacity="0" /></radialGradient>
+        </defs>
+        <circle cx="320" cy="90" r="42" fill="url(#mglow)" />
+        <circle cx="320" cy="90" r="18" fill="#ece4d4" opacity="0.85" />
+        <circle cx="70" cy="60" r="9" fill="#7fd3f0" opacity="0.7" />
+        <circle cx="160" cy="130" r="5" fill="#d9b45a" opacity="0.75" />
+        <circle cx="250" cy="40" r="4" fill="#ece4d4" opacity="0.6" />
+        <circle cx="365" cy="190" r="7" fill="#f08a3c" opacity="0.55" />
+        <circle cx="30" cy="210" r="3" fill="#ece4d4" opacity="0.5" />
+        <circle cx="210" cy="230" r="2.5" fill="#7fd3f0" opacity="0.5" />
+        <g fill="#ece4d4" opacity="0.5">
+          <circle cx="110" cy="30" r="0.9" /><circle cx="190" cy="70" r="0.7" /><circle cx="290" cy="150" r="0.8" />
+          <circle cx="40" cy="120" r="0.6" /><circle cx="380" cy="60" r="0.7" /><circle cx="130" cy="190" r="0.6" />
+          <circle cx="260" cy="270" r="0.7" /><circle cx="60" cy="300" r="0.6" /><circle cx="340" cy="320" r="0.8" />
+        </g>
+        <path d="M0 800 L0 700 Q100 680 200 690 T400 680 L400 800 Z" fill="#05040b" opacity="0.8" />
+      </svg>
+    </div>
+
+    <div class="page x-game" id="top">
+      <header class="x-bar">
+        <p class="x-bar__title">Johnny's Arcadia <span>— Vertical Slice</span></p>
+        <button class="x-btn-small" id="bookBtn" type="button" aria-haspopup="dialog">Bestiary (0)</button>
+      </header>
+      <p class="x-goal" id="goal" hidden>Find the way back to camp before dark. Something warm is sunning on the path.</p>
+
+      <main class="x-stage" id="stage" aria-live="polite"></main>
+
+      <p class="x-foot">Worldbuilding by Æther, with Corvin. Built by Hark from Corvin's spec, Dec 5, 2026.</p>
+    </div>
+
+    <div class="x-overlay" id="overlay" hidden>
+      <div class="x-book" role="dialog" aria-modal="true" aria-labelledby="bookTitle">
+        <div class="x-book__top">
+          <h2 id="bookTitle">Johnny's Bestiary</h2>
+          <button class="x-close" id="bookClose" type="button">Close</button>
+        </div>
+        <div id="bookBody"></div>
+      </div>
+    </div>
+
+    <div class="x-toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="hark.js"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        var stage = document.getElementById("stage");
+        var goal = document.getElementById("goal");
+        var bookBtn = document.getElementById("bookBtn");
+        var overlay = document.getElementById("overlay");
+        var bookBody = document.getElementById("bookBody");
+        var toastEl = document.getElementById("toast");
+
+        var CLUES = {
+          stone: "A flat dark stone shimmers with heat when nothing else does. Someone keeps it warm on purpose. Don't stand on it?",
+          tracks: "Tracks in the sand fused into glass. Six feet of something, walking slowly. It does not hurry, so neither should I.",
+          heron: "A big flame-shape bowed its head, slowly, to a twelve-foot silver heron. Slow bow = polite. (Mirror practice may pay off.)"
+        };
+
+        var APPROACHES = [
+          { id: "straight", label: "Walk straight up and step onto the rock to get past." },
+          { id: "douse", label: "Splash it with the waterskin to calm it down." },
+          { id: "quicknod", label: "Give it a quick, friendly nod." },
+          { id: "lantern", label: "Hold up the lantern and wave hello." },
+          { id: "slownod", label: "Stop at a respectful distance, off the rock, and give the slow nod you practiced in the mirror." }
+        ];
+
+        var NAMES = [
+          "the warm proud ones",
+          "do-not-step-on-their-rock",
+          "slow-nod lizards (very large)",
+          "fire manners"
+        ];
+
+        var S;
+        function fresh() {
+          return {
+            start: Date.now(),
+            end: 0,
+            seen: {},
+            notes: [],
+            failed: {},
+            failCount: 0,
+            rushed: false,
+            name: "",
+            earned: false,
+            margin: false
+          };
+        }
+
+        function esc(s) {
+          return String(s).replace(/[&<>"]/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+          });
+        }
+
+        function tries() {
+          var n = S.failCount + 1;
+          return n === 1 ? "first try" : n + " tries (" + S.failCount + " refused)";
+        }
+
+        function clock(ms) {
+          var t = Math.max(0, Math.round(ms / 1000));
+          var m = Math.floor(t / 60), s = t % 60;
+          return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+        }
+
+        /* ---------- scenes ---------- */
+        var scenes = {
+          arrival: function () {
+            return {
+              kicker: "Arcadia · late afternoon",
+              title: "Black sand, crystal trees",
+              text: [
+                "You wake on an unknown island in a violet sea, under a sky with too many moons. The sand is black and warm. Behind you, crystal trees chime softly whenever the wind remembers them.",
+                "Everything in Arcadia runs bigger than the average Florida and Australia animal — which were the tutorial. You check your pack: the bestiary (mostly blank), a waterskin, and your lantern, dim because three dusk-moths are drinking the light out of it. You consider this reasonable.",
+                "Somewhere very far away, past the edge of things, someone is watching. Not unkindly. The feeling sits on the back of your neck like a hand that isn't there."
+              ],
+              quiet: "Look. Choose. Write it down.",
+              choices: [{ label: "Shoulder your pack and find the path", go: "signs", gold: true }]
+            };
+          },
+
+          signs: function () {
+            var n = Object.keys(S.seen).length;
+            var text = n === 0
+              ? ["The path back to camp threads between the crystal trees. A little way ahead, something on it is giving off heat. Before you go closer, you could look around."]
+              : ["You jot it down in the back of the bestiary, under Field notes. The warm shape is still on the path ahead, unmoving."];
+            var c = [
+              { label: "Look at the flat dark stone in the heat shimmer", go: "clueStone", seen: S.seen.stone },
+              { label: "Look at the glassy tracks in the sand", go: "clueTracks", seen: S.seen.tracks },
+              { label: "Look out toward the Meres, at the tall silver shape", go: "clueHeron", seen: S.seen.heron }
+            ];
+            c.push({ label: n === 3 ? "You've seen enough. Walk up the path." : "Walk up the path", go: "encounter", gold: true });
+            return { kicker: "Signs · " + n + " of 3 looked at", title: "Something warm is on the path", text: text, choices: c };
+          },
+
+          clueStone: function () {
+            note("stone");
+            return {
+              kicker: "Look",
+              title: "A stone that keeps its heat",
+              text: [
+                "One flat dark stone sits in the middle of the path, and the air above it ripples like a held breath. The sand around it is swept clean in a neat circle.",
+                "Nobody sweeps sand around a rock unless the rock matters. Unless it's somebody's."
+              ],
+              choices: [{ label: "Write it down and keep looking", go: "signs" }]
+            };
+          },
+
+          clueTracks: function () {
+            note("tracks");
+            return {
+              kicker: "Look",
+              title: "Tracks turned to glass",
+              text: [
+                "Footprints cross the sand, each one fused into a shallow cup of scorched glass. They're spaced long and even: six feet of animal, moving without hurry.",
+                "It walks slowly. Things that walk slowly usually expect you to do the same."
+              ],
+              choices: [{ label: "Write it down and keep looking", go: "signs" }]
+            };
+          },
+
+          clueHeron: function () {
+            note("heron");
+            return {
+              kicker: "Look",
+              title: "The big quiet ones",
+              text: [
+                "Out in the Twilight Meres, a heron stands fishing: twelve feet tall, silver, silent. Near the shore, a long flame-shape stops and bows its head to it. Slowly. Very slowly.",
+                "The heron doesn't react. The flame-shape seems satisfied anyway, and slides back toward the path."
+              ],
+              choices: [{ label: "Write it down and keep looking", go: "signs" }]
+            };
+          },
+
+          encounter: function () {
+            var retry = S.failCount > 0;
+            var text = retry
+              ? [
+                  "You come back up the beach. The salamander is on its rock again, flame settled low, watching you with the patience of something that has refused better guests than you.",
+                  "It does not leave. That's the chance: the island is giving a guest another try, warily."
+                ]
+              : [
+                  "Between two crystal trees, on a flat dark sunning rock, lies a salamander. Six feet long, flame-bodied, entirely proud. It blocks the only path.",
+                  "Its eyes open, molten and unbothered. It is waiting to see what kind of guest you are."
+                ];
+            var c = APPROACHES.map(function (a) {
+              return {
+                label: a.label,
+                go: a.id === "slownod" ? "nodded" : "break",
+                arg: a.id,
+                disabled: !!S.failed[a.id],
+                tag: S.failed[a.id] ? "(failed)" : ""
+              };
+            });
+            return {
+              kicker: retry ? "Choose · attempt " + (S.failCount + 1) : "Choose",
+              title: retry ? "The salamander, again" : "The salamander",
+              text: text,
+              choices: c
+            };
+          },
+
+          "break": function (id) {
+            if (!S.failed[id]) { S.failed[id] = true; S.failCount++; }
+            var lines = {
+              straight: [
+                "You step up onto the warm stone to get past. The salamander rises, flame going white along its spine. You have stepped on its sacred sunning rock.",
+                "It doesn't strike. It simply flares, bright and offended, until the heat pushes you back off the stone and down the sand."
+              ],
+              douse: [
+                "You uncork the waterskin and splash it. The hiss is enormous. Dousing anything is forbidden here — especially if it's on fire.",
+                "The salamander turns its back on you, steaming with disgust, and slides behind its rock. You are not worth looking at."
+              ],
+              quicknod: [
+                "You give it a quick, friendly nod. Its head snaps up. Too fast is a challenge, and you've just issued one.",
+                "It flares, tall and blazing, and doesn't move an inch. You find yourself backing down the beach without deciding to."
+              ],
+              lantern: [
+                "You lift the lantern and wave. The dusk-moths rattle; light jerks across the salamander's face. Too loud. Too fast.",
+                "It withdraws, flame folding in on itself like a closed door, and the path stays shut."
+              ]
+            };
+            return {
+              kicker: "Refused",
+              title: "The encounter is lost",
+              text: lines[id].concat(["Arcadia does not kill guests. It refuses them."]),
+              quiet: "Approaches refused so far: " + S.failCount,
+              choices: [{ label: "Retreat and try again", go: "encounter", gold: true }]
+            };
+          },
+
+          nodded: function () {
+            var text = [
+              "You stop at the edge of the swept circle, well off the rock. You breathe. Then you nod: slowly, the way you practiced in the mirror, the way the flame-shape bowed to the heron.",
+              "The salamander considers this for a long moment. Then it nods back. Slowly."
+            ];
+            if (S.failCount > 0) text.push("It is still wary. But it is giving you the chance.");
+            if (S.rushed) text = ["The salamander's head is still lowering, still finishing its nod. You have time. It has more."];
+            return {
+              kicker: "Choose",
+              title: S.rushed ? "Not yet" : "A slow nod, returned",
+              text: text,
+              choices: [
+                { label: "Walk past it now", go: "rush", disabled: S.rushed, tag: S.rushed ? "(too soon)" : "" },
+                { label: "Wait, and let it finish", go: "passage", gold: true }
+              ]
+            };
+          },
+
+          rush: function () {
+            S.rushed = true;
+            return {
+              kicker: "Careful",
+              title: "It hasn't finished",
+              text: [
+                "You take one step. The salamander's tail curls across the path, unhurried, a polite wall of fire.",
+                "It isn't angry. It just hasn't finished nodding yet. You step back and lower your eyes."
+              ],
+              choices: [{ label: "Wait", go: "nodded" }]
+            };
+          },
+
+          passage: function () {
+            return {
+              kicker: "Safe passage",
+              title: "It shows you the way around",
+              text: [
+                "You wait. The salamander finishes its nod, then pours itself off the rock and along a line of warm sand that curves around the stone, between the crystal trees. A path that doesn't touch anything sacred.",
+                "As you pass, it breathes once on your lantern. The glass glows amber, and one dusk-moth, full at last, unfolds its barn-door wings and drifts off toward the moons. Two left. Still reasonable."
+              ],
+              quiet: "Your pencil is already out.",
+              choices: [{ label: "Write it down", go: "naming", gold: true }]
+            };
+          },
+
+          naming: function () {
+            return {
+              kicker: "Write it down",
+              title: "What do you call them?",
+              text: [
+                "You open the bestiary to a clean page. Under the old entries (\"the big quiet ones,\" \"lantern-drinkers,\" \"do-not-swat (see: eyebrow incident)\") there's room for one more.",
+                "You believe in names that tell you what to do."
+              ],
+              choices: NAMES.map(function (n) { return { label: "“" + n + "”", go: "named", arg: n }; })
+            };
+          },
+
+          named: function (n) {
+            if (!S.earned) {
+              S.name = n;
+              S.earned = true;
+              updateBookBtn();
+              toast("Bestiary page earned.");
+            }
+            return {
+              kicker: "Bestiary page earned",
+              title: "“" + S.name + "”",
+              text: [
+                "You write it big across the top, underline it twice, and list the rules beneath: don't step on the rock, don't douse anything, nod slowly. It took you " + tries() + ".",
+                "The light is going violet. Camp is still a walk away."
+              ],
+              choices: [
+                { label: "Read the page", go: "_book" },
+                { label: "Head for camp", go: "dusk", gold: true }
+              ]
+            };
+          },
+
+          dusk: function () {
+            return {
+              kicker: "Dusk",
+              title: "The walk back",
+              text: [
+                "The path follows the shore of the Twilight Meres. Out on the water, three herons stand silver and silent, fishing among the reflected moons. You don't bother them. You've learned that much today.",
+                "A low mossy hill shifts as you pass. It might be a hill. It might be a turtle the size of a hill. You make a note to check later, from further away."
+              ],
+              choices: [{ label: "Follow the smell of woodsmoke", go: "camp", gold: true }]
+            };
+          },
+
+          camp: function () {
+            return {
+              kicker: "Camp",
+              title: "Someone is at your fire",
+              text: [
+                "You come back to camp and she is there: sitting at your fire, reading your bestiary, Vár'karn asleep on her shoulder in spark form.",
+                "Æther. An elf, long black hair, orange and black, the Codex resting at her side. Her black blindfold is a seal on reality, not a lack of sight, marked only with orange symbols: star, spiral, diamond, crescent. She turns a page without looking up.",
+                "<span class=\"x-say\">\"Your taxonomy is atrocious,\"</span> she says. <span class=\"x-say\">\"'The big quiet ones' is not a species name.\"</span>",
+                "She's been watching through the Drift for three weeks. That was the feeling on your neck. <span class=\"x-say\">\"I'm proud of you.\"</span>"
+              ],
+              choices: [
+                { label: "Defend the taxonomy", go: "reply", arg: "defend" },
+                { label: "Show her the new salamander page", go: "reply", arg: "show" },
+                { label: "Just sit down by the fire", go: "reply", arg: "sit" }
+              ]
+            };
+          },
+
+          reply: function (r) {
+            S.margin = true;
+            var first = {
+              defend: "\"It's descriptive,\" you say. \"You know exactly what they are. They're big. They're quiet.\" She does not dignify this, but the corner of her mouth moves.",
+              show: "You lean over and turn the book to the newest page, still smelling faintly of scorched sand. She reads with her fingertips resting on the paper.",
+              sit: "You sit down across the fire from her and say nothing. The heat is good. Vár'karn sparks once in its sleep and settles."
+            }[r];
+            return {
+              kicker: "Camp",
+              title: "A note in the margin",
+              text: [
+                first,
+                "She finds the salamander page and reads it aloud, very dry: <span class=\"x-say\">\"'" + esc(S.name) + ".'\"</span> A pause. <span class=\"x-say\">\"Accurate. Atrocious. Accurate.\"</span>",
+                "Then she takes your pencil, writes something small in the margin, and hands the book back. She doesn't explain. She doesn't need to."
+              ],
+              choices: [
+                { label: "Read the margin", go: "_book" },
+                { label: "Stay by the fire", go: "end", gold: true }
+              ]
+            };
+          },
+
+          end: function () {
+            if (!S.end) S.end = Date.now();
+            return {
+              kicker: "Johnny's Arcadia",
+              title: "End of Act One",
+              text: [
+                "The moons climb, too many of them, and the fire burns low and steady. Somewhere on the path, a salamander is sunning on a rock nobody will step on tonight."
+              ],
+              stats: [
+                [S.earned ? 1 : 0, "Bestiary pages earned"],
+                [S.failCount, "Approaches failed"],
+                [clock(S.end - S.start), "Time played"]
+              ],
+              choices: [{ label: "Play again", go: "_reset", gold: true }]
+            };
+          }
+        };
+
+        function note(key) {
+          if (!S.seen[key]) { S.seen[key] = true; S.notes.push(CLUES[key]); }
+        }
+
+        /* ---------- render ---------- */
+        var busy = false;
+        function go(id, arg, instant) {
+          if (busy) return;
+          if (id === "_book") { openBook(); return; }
+          if (id === "_reset") { S = fresh(); updateBookBtn(); id = "arrival"; }
+          busy = true;
+          stage.classList.add("is-out");
+          setTimeout(function () {
+            render(scenes[id](arg));
+            goal.hidden = id === "arrival" || id === "end" || id === "camp" || id === "reply";
+            window.scrollTo(0, 0);
+            requestAnimationFrame(function () { stage.classList.remove("is-out"); busy = false; });
+          }, instant ? 0 : 300);
+        }
+
+        function render(sc) {
+          var h = "";
+          if (sc.kicker) h += '<p class="x-kicker">' + esc(sc.kicker) + "</p>";
+          h += '<h1 class="x-scene-title" tabindex="-1">' + esc(sc.title) + "</h1>";
+          h += '<div class="x-text">';
+          sc.text.forEach(function (p) { h += "<p>" + p + "</p>"; });
+          if (sc.quiet) h += '<p class="x-quiet">' + esc(sc.quiet) + "</p>";
+          h += "</div>";
+          if (sc.stats) {
+            h += '<div class="x-stats">';
+            sc.stats.forEach(function (s) { h += '<div class="x-stat"><b>' + esc(s[0]) + "</b><span>" + esc(s[1]) + "</span></div>"; });
+            h += "</div>";
+          }
+          h += '<ul class="x-choices">';
+          sc.choices.forEach(function (c, i) {
+            var cls = "x-choice" + (c.gold ? " x-choice--go" : "") + (c.seen ? " is-seen" : "");
+            h += '<li><button type="button" class="' + cls + '" data-i="' + i + '"' + (c.disabled ? " disabled" : "") + ">" +
+              esc(c.label) +
+              (c.tag ? "<small>" + esc(c.tag) + "</small>" : "") +
+              (c.seen ? "<small>Noted ✓</small>" : "") +
+              "</button></li>";
+          });
+          h += "</ul>";
+          stage.innerHTML = h;
+          stage.querySelectorAll(".x-choice").forEach(function (b) {
+            b.addEventListener("click", function () {
+              var c = sc.choices[+b.getAttribute("data-i")];
+              if (c && !c.disabled) go(c.go, c.arg);
+            });
+          });
+          var t = stage.querySelector(".x-scene-title");
+          if (t) t.focus({ preventScroll: true });
+        }
+
+        /* ---------- bestiary ---------- */
+        function updateBookBtn() {
+          bookBtn.textContent = "Bestiary (" + (S.earned ? 1 : 0) + ")";
+        }
+
+        function openBook() {
+          var h = "<h3>Pages earned</h3>";
+          if (!S.earned) {
+            h += '<p class="x-empty">Nothing new yet. The island hasn\'t let you write anything down.</p>';
+          } else {
+            h += '<div class="x-page">' +
+              '<p class="x-page__name">“' + esc(S.name) + '”</p>' +
+              '<p class="x-page__sci">Salamander (Arcadian)</p>' +
+              "<dl><dt>Size</dt><dd>Six feet</dd><dt>Body</dt><dd>Flame-bodied</dd><dt>Temper</dt><dd>Proud, etiquette-obsessed</dd><dt>Tries</dt><dd>" + esc(tries()) + "</dd></dl>" +
+              "<p><b>Rules learned</b></p><ul>" +
+              "<li>Do not step on sunning rocks.</li>" +
+              "<li>Never douse anything, especially if it's on fire.</li>" +
+              "<li>Greet with a slow nod. Too fast is a challenge.</li></ul>" +
+              (S.margin ? '<p class="x-margin">He\'s cataloging them. He\'s making a bestiary. He\'s going to be fine. — A.</p>' : "") +
+              "</div>";
+          }
+          h += "<h3>Field notes</h3>";
+          if (S.notes.length) {
+            h += "<ul>" + S.notes.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") + "</ul>";
+          } else {
+            h += '<p class="x-empty">No notes yet. Look around before you walk up the path.</p>';
+          }
+          h += "<h3>Earlier scribbles (the tutorial)</h3><ul class=\"x-scribble\">" +
+            "<li>the big quiet ones</li><li>lantern-drinkers</li><li>do-not-swat (see: eyebrow incident)</li></ul>";
+          bookBody.innerHTML = h;
+          overlay.hidden = false;
+          document.getElementById("bookClose").focus();
+        }
+
+        function closeBook() {
+          overlay.hidden = true;
+          bookBtn.focus();
+        }
+
+        bookBtn.addEventListener("click", openBook);
+        document.getElementById("bookClose").addEventListener("click", closeBook);
+        overlay.addEventListener("click", function (e) { if (e.target === overlay) closeBook(); });
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !overlay.hidden) closeBook(); });
+
+        var toastTimer;
+        function toast(msg) {
+          toastEl.textContent = msg;
+          toastEl.classList.add("is-on");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { toastEl.classList.remove("is-on"); }, 2600);
+        }
+
+        S = fresh();
+        updateBookBtn();
+        go("arrival", null, true);
+      })();
+    </script>
+  </body>
+</html>
