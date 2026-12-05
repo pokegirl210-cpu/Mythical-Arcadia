@@ -112,6 +112,11 @@
       .x-map .x-map__q { font-size: 22px; opacity: 0.75; }
       .x-map .x-map__ember { fill: var(--x-ember); }
       .x-map .x-map__gold { fill: var(--x-gold); font-style: italic; }
+      .x-map .x-map__village { font-size: 12px; }
+      .x-map .x-map__village.x-map__q { font-size: 16px; }
+      .x-book ol { margin: 0 0 10px; padding-left: 22px; }
+      .x-people li { margin-bottom: 6px; }
+      .x-people i { color: #6b5f50; }
       .x-mapcap { margin: 0; font: var(--type-caption); font-family: var(--sans), system-ui, sans-serif; color: var(--x-bone-dim); }
       .x-stat {
         padding: 14px 10px; border-radius: var(--r-m); text-align: center;
@@ -212,7 +217,7 @@
 
       <main class="x-stage" id="stage" aria-live="polite"></main>
 
-      <p class="x-foot">Worldbuilding by Æther, with Corvin. Built by Hark from Corvin's spec and Open World Shape, Dec 5, 2026. Piece two: the Heron of the Meres.</p>
+      <p class="x-foot">Worldbuilding by Æther, with Corvin. Built by Hark from Corvin's specs and Open World Shape, Dec 5, 2026. Piece three: Velan. Villager names in Priscoriel.</p>
     </div>
 
     <div class="x-overlay" id="overlay" hidden>
@@ -296,6 +301,37 @@
         var GOAL1 = goal.textContent;
         var GOAL2 = "Cross at low tide. Meet whatever fishes the far shore. Be back before the water is.";
 
+        /* ---------- Act Three: Velan ---------- */
+        var CLUES3 = {
+          star: "Above the first lintel: a star with an open palm at its heart. The halt-palm. It means \"Stop here. You are safe here.\" Stop at the edge.",
+          trader: "A trader stopped at the lane's edge, said something out loud to the old woman on the lane step, and waited until she answered. Only then did he walk in. Too far to hear the words. You have to say it, and then wait.",
+          hummer: "An old woman sits humming on the step right across the lane. Anyone who walks in passes her. Notice WHO you would be passing."
+        };
+
+        var APPROACHES3 = [
+          { id: "walk", label: "Walk in. Nobody is stopping you." },
+          { id: "demand", label: "Say, firmly: “Let me through.”" },
+          { id: "mumble", label: "Mumble “may I pass” as you start walking." },
+          { id: "bow", label: "Give the slow bow that worked on the heron." },
+          { id: "kilmek", label: "Stop, face the old woman on the step, and ask out loud: “May I pass?”" },
+          { id: "kesh", label: "Turn to Kesh'hal and ask her: “May I pass?”" }
+        ];
+
+        var PEOPLE = [
+          ["Kesh'hal", "open-breath", "Keeper of guests. Taught me to ask. Will answer Johnny's questions from here on."],
+          ["Bá'nor", "memory-core", "The elder. Watches from a doorway."],
+          ["É'lenos", "gentle illumination", "Lights the lanterns. Relights them, too, every time."],
+          ["Shel'hal", "shared-breath", "Keeps the hearth and the stew pot."],
+          ["Fal'besh", "heart-echo", "The healer. Carries a basket of herbs."],
+          ["Gálral", "grounding-root", "Tends the gardens and mends the houses."],
+          ["Rélbesh", "returning-echo", "The trader who always comes back."],
+          ["Kílmek", "still-song", "Hums, and almost never talks. Said one word to me: Pass."],
+          ["Várhal", "storm-breath", "A loud kid who asks too many questions. Corrects himself."]
+        ];
+
+        var ACT3 = { shore3: 1, signs3: 1, clueStar: 1, clueTrader: 1, clueHummer: 1, edge: 1, teach: 1, ask3: 1, break3: 1, asked3: 1, early3: 1, pass3: 1, guest3: 1, hearth3: 1, write3: 1, end3: 1 };
+        var GOAL3 = "Reach the village. Get in as a guest, not a passer-through.";
+
         var S;
         function fresh() {
           return {
@@ -319,8 +355,25 @@
               same: false,
               name: "",
               earned: false
+            },
+            a3: {
+              start: 0,
+              end: 0,
+              seen: {},
+              notes: [],
+              failed: {},
+              failCount: 0,
+              reached: false,
+              early: false,
+              guest: false,
+              wrote: false
             }
           };
+        }
+
+        function tries3() {
+          var n = S.a3.failCount + 1;
+          return n === 1 ? "first ask" : n + " asks (" + S.a3.failCount + " refused)";
         }
 
         function tries2() {
@@ -873,12 +926,299 @@
                 [clock(S.a2.end - S.start), "Total time"]
               ],
               choices: [
+                { label: "Continue: Act Three — Velan", go: "shore3", gold: true },
+                { label: "Look at the map", go: "_map" },
+                { label: "Play again", go: "_reset" }
+              ]
+            };
+          },
+
+          /* ---------- Act Three: Velan ---------- */
+          shore3: function () {
+            if (!S.a3.start) S.a3.start = Date.now();
+            return {
+              kicker: "Act Three · evening",
+              title: "The shore path",
+              text: [
+                "The shore path curls past the Heron's Isle and runs on, under the dark shape of Castle Fulcor. You check the lantern. Two dusk-moths, drinking quietly. Still reasonable.",
+                "Ahead, lanterns come on one by one along a single lane. Low homes of timber and stone sit under them, built against the wind. The air smells of woodsmoke and something green."
+              ],
+              choices: [
+                { label: "Look at the map", go: "_map" },
+                { label: "Follow the shore path", go: "signs3", gold: true }
+              ]
+            };
+          },
+
+          signs3: function () {
+            var n = Object.keys(S.a3.seen).length;
+            var text = n === 0
+              ? ["The shore path ends at the first lantern, where the lane begins. Someone is standing there, waiting. Before you go closer, you could look around."]
+              : ["You add it to the Field notes. The lanterns burn steady down the lane."];
+            var c = [
+              { label: "Look up at the carving above the first lintel", go: "clueStar", seen: S.a3.seen.star },
+              { label: "Watch the trader coming the other way", go: "clueTrader", seen: S.a3.seen.trader },
+              { label: "Listen to the humming across the lane", go: "clueHummer", seen: S.a3.seen.hummer }
+            ];
+            c.push({ label: n === 3 ? "You've seen enough. Walk to the lane's edge." : "Walk to the lane's edge", go: "edge", gold: true });
+            return { kicker: "Signs · " + n + " of 3 looked at", title: "Lanterns along a lane", text: text, choices: c };
+          },
+
+          clueStar: function () {
+            note3("star");
+            return {
+              kicker: "Look",
+              title: "Stop here",
+              text: [
+                "Every door in the lane carries the same carving: the blindfold seal. Above the first lintel sits another, a star with an open palm at its heart.",
+                "The halt-palm. It means: Stop here. You are safe here. The first half is the instruction. The second half is the reason."
+              ],
+              choices: [{ label: "Write it down and keep looking", go: "signs3" }]
+            };
+          },
+
+          clueTrader: function () {
+            note3("trader");
+            return {
+              kicker: "Look",
+              title: "A trader, coming home",
+              text: [
+                "From the far end of the shore, a man walks in under a pack nearly as big as he is. At the lane's edge he stops, says something out loud to the old woman sitting on the lane step, and waits.",
+                "You're too far away to hear the words. He doesn't move until she answers. Then he walks in like he never left."
+              ],
+              choices: [{ label: "Write it down and keep looking", go: "signs3" }]
+            };
+          },
+
+          clueHummer: function () {
+            note3("hummer");
+            return {
+              kicker: "Look",
+              title: "Someone on the step",
+              text: [
+                "Right across the lane, on its step, an old woman sits humming, low and without words. She doesn't look up.",
+                "The step is where the lane begins. Anyone who walks into Velan walks past her. She isn't in the way, exactly. She's where the way starts."
+              ],
+              choices: [{ label: "Write it down and keep looking", go: "signs3" }]
+            };
+          },
+
+          edge: function () {
+            S.a3.reached = true;
+            return {
+              kicker: "The lane's edge",
+              title: "Kesh'hal",
+              text: [
+                "At the first lantern a woman steps out to meet you, unhurried, a shawl around her shoulders. She has met a great many travellers and liked most of them.",
+                "<span class=\"x-say\">\"Evening, guest-to-be. I'm Kesh'hal. I keep the guests here.\"</span> She doesn't step aside. She doesn't block you either. Nobody enters Velan unasked; it isn't unfriendly, it's just how things are done.",
+                "<span class=\"x-say\">\"What do you ask of us?\"</span>"
+              ],
+              choices: [
+                { label: "Hold up the bestiary, as if it explains you", go: "teach", arg: "book" },
+                { label: "Say you'd like to come in", go: "teach", arg: "say" }
+              ]
+            };
+          },
+
+          teach: function (r) {
+            var first = r === "book"
+              ? "You hold up the bestiary. She takes it gently, turns to the salamander, then the heron, and hands it back."
+              : "\"I'd like to come in,\" you say. She nods, kindly, as if that were half an answer. Her eyes go to the bestiary under your arm.";
+            return {
+              kicker: "The lane's edge",
+              title: "Learn to ask",
+              text: [
+                first,
+                "<span class=\"x-say\">\"You have been very good at watching. Now learn to ask. 'May I pass?' said out loud, to the one you're passing — that is the whole of it.\"</span>",
+                "She taps the cover. <span class=\"x-say\">\"A nod can be copied. A question has to be meant.\"</span>",
+                "This is the first thing in three days that has talked back. You find you don't mind."
+              ],
+              choices: [{ label: "Face the lane", go: "ask3", gold: true }]
+            };
+          },
+
+          ask3: function () {
+            var retry = S.a3.failCount > 0;
+            var text = retry
+              ? [
+                  "You stand at the lane's edge again. The lanterns are lit. Kesh'hal waits beside you, patient. Across the lane, the old woman on the step is still humming.",
+                  "Velan hasn't shut its doors. That's the chance: the village is giving a guest another try."
+                ]
+              : [
+                  "The lane runs ahead, lanterns burning, every door sealed and starred. Kesh'hal waits beside you. Across the lane, on her step, the old woman hums.",
+                  "Nobody is stopping you. That's what makes it hard."
+                ];
+            var c = APPROACHES3.map(function (a) {
+              return {
+                label: a.label,
+                go: a.id === "kilmek" ? "asked3" : "break3",
+                arg: a.id,
+                disabled: !!S.a3.failed[a.id],
+                tag: S.a3.failed[a.id] ? "(failed)" : ""
+              };
+            });
+            return {
+              kicker: retry ? "Ask · attempt " + (S.a3.failCount + 1) : "Ask",
+              title: retry ? "The lane, again" : "The lane",
+              text: text,
+              choices: c
+            };
+          },
+
+          break3: function (id) {
+            if (!S.a3.failed[id]) { S.a3.failed[id] = true; S.a3.failCount++; }
+            var lines = {
+              walk: [
+                "You walk in. The nearest lantern goes dark. Then the next, and the next, down the whole lane, one by one.",
+                "Nobody moves. Nobody says a word. The lane is simply closed to you."
+              ],
+              demand: [
+                "\"Let me through.\" The lanterns go dark, one by one, down the lane.",
+                "That was a demand, not a question. Velan doesn't argue with demands. It turns the lights off."
+              ],
+              mumble: [
+                "You mumble \"may I pass\" with your feet already moving. The lanterns go dark down the lane before you finish.",
+                "You asked past them, not to them."
+              ],
+              bow: [
+                "You give the slow bow, slower than the heron's. Kesh'hal shakes her head, kindly. <span class=\"x-say\">\"That's the heron's word. Use yours.\"</span>",
+                "The lanterns dim. Not dark. Just dim."
+              ],
+              kesh: [
+                "\"May I pass?\" you ask Kesh'hal. She smiles and doesn't answer. <span class=\"x-say\">\"I'm not the one you're passing.\"</span>",
+                "Across the lane, the humming goes on. The lanterns dim."
+              ]
+            };
+            return {
+              kicker: "Refused",
+              title: id === "bow" || id === "kesh" ? "Not like that" : "The lane goes dark",
+              text: lines[id].concat([
+                "You step back to the edge of the dark lane. After a moment, É'lenos comes down it with a taper and relights the lanterns, one by one, without a word.",
+                "Velan does not harm guests. It refuses them."
+              ]),
+              quiet: "Asks refused this act: " + S.a3.failCount,
+              choices: [{ label: "Step back and try again", go: "ask3", gold: true }]
+            };
+          },
+
+          asked3: function () {
+            var text = [
+              "You stop at the edge. You turn to the old woman on the step, the one you'd be passing, and say it out loud: <span class=\"x-say\">\"May I pass?\"</span>",
+              "The humming stops. She looks up at you. She hasn't said anything yet."
+            ];
+            if (S.a3.failCount > 0) text.push("The lane is still wary. But it is giving you the chance.");
+            if (S.a3.early) text = ["She is still looking at you, mouth closed. The question is in the air, and it's hers now."];
+            return {
+              kicker: "Ask",
+              title: S.a3.early ? "Not yet" : "The humming stops",
+              text: text,
+              choices: [
+                { label: "Step forward now", go: "early3", disabled: S.a3.early, tag: S.a3.early ? "(not yet)" : "" },
+                { label: "Wait for her answer", go: "pass3", gold: true }
+              ]
+            };
+          },
+
+          early3: function () {
+            S.a3.early = true;
+            return {
+              kicker: "Not yet",
+              title: "Not yet",
+              text: [
+                "You lift a foot. Nothing goes dark, but nothing answers either. You asked. She hasn't.",
+                "You put the foot back down. Asking is half of it. The other half is hers."
+              ],
+              choices: [{ label: "Wait", go: "asked3" }]
+            };
+          },
+
+          pass3: function () {
+            return {
+              kicker: "Let in",
+              title: "“Pass.”",
+              text: [
+                "She looks at you a while longer. Then she says one word: <span class=\"x-say\">\"Pass.\"</span> And goes back to humming.",
+                "Down the lane, É'lenos walks the line with his taper and lights every lantern, all the way to the hearth.",
+                "<span class=\"x-say\">\"That's Kílmek,\"</span> Kesh'hal says. <span class=\"x-say\">\"She doesn't say much. She said that to you.\"</span>"
+              ],
+              choices: [{ label: "Walk the lane", go: "guest3", gold: true }]
+            };
+          },
+
+          guest3: function () {
+            if (!S.a3.guest) { S.a3.guest = true; toast("Velan: you are a guest here."); }
+            return {
+              kicker: "Guest",
+              title: "Down the lane",
+              text: [
+                "<span class=\"x-say\">\"Come in, guest,\"</span> says Kesh'hal. Bá'nor, the elder, watches from a doorway. Gálral is mending a low stone wall. Fal'besh passes with a basket of herbs. Nobody speaks. Everybody sees you.",
+                "A kid skids up out of nowhere. <span class=\"x-say\">\"Did the heron let you? Is that a lizard book? Can I see?\"</span> A pause. <span class=\"x-say\">\"May I see?\"</span>",
+                "That's Várhal. He already knows. You let him see."
+              ],
+              choices: [{ label: "Follow the smell of woodsmoke", go: "hearth3", gold: true }]
+            };
+          },
+
+          hearth3: function () {
+            return {
+              kicker: "The hearth",
+              title: "A bowl of stew",
+              text: [
+                "At the hearth, Shel'hal ladles stew into a bowl and puts it in your hands without asking if you're hungry. You are. The green smell was in the pot all along.",
+                "Kesh'hal sits down beside you. <span class=\"x-say\">\"Ask me anything. That's what I'm for.\"</span>",
+                "You eat. Then you get your pencil out."
+              ],
+              choices: [{ label: "Write it down", go: "write3", gold: true }]
+            };
+          },
+
+          write3: function () {
+            if (!S.a3.wrote) {
+              S.a3.wrote = true;
+              updateBookBtn();
+              toast("New section: Ways of Asking.");
+            }
+            return {
+              kicker: "Write it down",
+              title: "Ways of Asking",
+              text: [
+                "Not a creature page. Nobody here needs a name that tells you what to do. They told you.",
+                "You start a new section at the back of the bestiary: Ways of Asking. Entry one, Asking to pass. It took you " + tries3() + ". Under it, nine names, and what each one means."
+              ],
+              choices: [
+                { label: "Read the new section", go: "_book" },
+                { label: "Stay by the hearth", go: "end3", gold: true }
+              ]
+            };
+          },
+
+          end3: function () {
+            if (!S.a3.end) S.a3.end = Date.now();
+            return {
+              kicker: "Johnny's Arcadia",
+              title: "End of Act Three",
+              text: [
+                "The lanterns burn steady down the lane. Kílmek hums on her step. Várhal has asked eleven more questions, and remembered to ask each one."
+              ],
+              quiet: "Kíllen and Fel'lenak: still mist.",
+              stats: [
+                [(S.earned ? 1 : 0) + (S.a2.earned ? 1 : 0), "Creature pages"],
+                [S.a3.wrote ? 1 : 0, "Ways of Asking"],
+                [S.a3.failCount, "Asks refused this act"],
+                [clock(S.a3.end - S.a3.start), "Act Three time"],
+                [clock(S.a3.end - S.start), "Total time"]
+              ],
+              choices: [
                 { label: "Look at the map", go: "_map" },
                 { label: "Play again", go: "_reset", gold: true }
               ]
             };
           }
         };
+
+        function note3(key) {
+          if (!S.a3.seen[key]) { S.a3.seen[key] = true; S.a3.notes.push(CLUES3[key]); }
+        }
 
         function note2(key) {
           if (!S.a2.seen[key]) { S.a2.seen[key] = true; S.a2.notes.push(CLUES2[key]); }
@@ -899,8 +1239,8 @@
           stage.classList.add("is-out");
           setTimeout(function () {
             render(scenes[id](arg));
-            goal.textContent = ACT2[id] ? GOAL2 : GOAL1;
-            goal.hidden = id === "arrival" || id === "end" || id === "camp" || id === "reply" || id === "camp2" || id === "end2";
+            goal.textContent = ACT3[id] ? GOAL3 : ACT2[id] ? GOAL2 : GOAL1;
+            goal.hidden = id === "arrival" || id === "end" || id === "camp" || id === "reply" || id === "camp2" || id === "end2" || id === "end3";
             window.scrollTo(0, 0);
             requestAnimationFrame(function () { stage.classList.remove("is-out"); busy = false; });
           }, instant ? 0 : 300);
@@ -942,10 +1282,79 @@
 
         /* ---------- bestiary ---------- */
         function updateBookBtn() {
-          bookBtn.textContent = "Bestiary (" + ((S.earned ? 1 : 0) + (S.a2.earned ? 1 : 0)) + ")";
+          bookBtn.textContent = "Bestiary (" + ((S.earned ? 1 : 0) + (S.a2.earned ? 1 : 0) + (S.a3.wrote ? 1 : 0)) + ")";
+        }
+
+        function noteList(notes, empty) {
+          return notes.length
+            ? "<ul>" + notes.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") + "</ul>"
+            : '<p class="x-empty">' + empty + "</p>";
+        }
+
+        function openBook3() {
+          var h = "<h3>Black Sand Isle · Creature pages</h3>";
+          h += S.earned ? salamanderPage() : '<p class="x-empty">Nothing new yet. The island hasn\'t let you write anything down.</p>';
+          h += "<h3>The Heron's Isle · Creature pages</h3>";
+          h += S.a2.earned ? heronPage() : '<p class="x-empty">Nothing yet. The heron hasn\'t let you write anything down.</p>';
+          h += "<h3>Ways of Asking</h3>";
+          if (!S.a3.wrote) {
+            h += '<p class="x-empty">Nothing yet. Velan hasn\'t let you in.</p>';
+          } else {
+            h += '<div class="x-page">' +
+              '<p class="x-page__name">1. Asking to pass</p>' +
+              '<p class="x-page__sci">Learned in Velan, from Kesh\'hal</p>' +
+              "<ol><li>Stop at the edge.</li><li>Find the one you're passing.</li><li>Say it out loud: “May I pass?”</li><li>Wait for the answer.</li></ol>" +
+              "<dl><dt>Tries</dt><dd>" + esc(tries3()) + "</dd></dl>" +
+              "<p><i>A nod can be copied. A question has to be meant.</i></p>" +
+              "</div>";
+          }
+          h += "<h3>People</h3>";
+          if (!S.a3.wrote) {
+            h += '<p class="x-empty">Nobody written down yet.</p>';
+          } else {
+            h += '<ul class="x-people">' + PEOPLE.map(function (p) {
+              return "<li><b>" + esc(p[0]) + "</b> <i>(“" + esc(p[1]) + "”)</i>. " + esc(p[2]) + "</li>";
+            }).join("") + "</ul>";
+          }
+          h += "<h3>Field notes · Act One, Black Sand Isle</h3>" + noteList(S.notes, "No notes from this act.");
+          h += "<h3>Field notes · Act Two, The Heron's Isle</h3>" + noteList(S.a2.notes, "No notes from this act.");
+          h += "<h3>Field notes · Act Three, Velan</h3>" + noteList(S.a3.notes, "No notes yet. Look around before you walk to the lane's edge.");
+          h += "<h3>Earlier scribbles (the tutorial)</h3><ul class=\"x-scribble\">" +
+            "<li>the big quiet ones</li><li>lantern-drinkers</li><li>do-not-swat (see: eyebrow incident)</li></ul>";
+          bookBody.innerHTML = h;
+          overlay.hidden = false;
+          document.getElementById("bookClose").focus();
+        }
+
+        function salamanderPage() {
+          return '<div class="x-page">' +
+            '<p class="x-page__name">“' + esc(S.name) + '”</p>' +
+            '<p class="x-page__sci">Salamander (Arcadian)</p>' +
+            "<dl><dt>Size</dt><dd>Six feet</dd><dt>Body</dt><dd>Flame-bodied</dd><dt>Temper</dt><dd>Proud, etiquette-obsessed</dd><dt>Tries</dt><dd>" + esc(tries()) + "</dd></dl>" +
+            "<p><b>Rules learned</b></p><ul>" +
+            "<li>Do not step on sunning rocks.</li>" +
+            "<li>Never douse anything, especially if it's on fire.</li>" +
+            "<li>Greet with a slow nod. Too fast is a challenge.</li></ul>" +
+            (S.margin ? '<p class="x-margin">He\'s cataloging them. He\'s making a bestiary. He\'s going to be fine. — A.</p>' : "") +
+            "</div>";
+        }
+
+        function heronPage() {
+          return '<div class="x-page">' +
+            '<p class="x-page__name">“' + esc(S.a2.name) + '”</p>' +
+            '<p class="x-page__sci">Heron (Twilight Meres)</p>' +
+            "<dl><dt>Size</dt><dd>Twelve feet tall</dd><dt>Body</dt><dd>Silver</dd><dt>Temper</dt><dd>Silent</dd><dt>Range</dt><dd>Fishes the Twilight Meres</dd><dt>Tries</dt><dd>" + esc(tries2()) + "</dd></dl>" +
+            "<p><i>The only thing the salamanders are polite to.</i></p>" +
+            "<p><b>Rules learned</b></p><ul>" +
+            "<li>Keep silent.</li>" +
+            "<li>Never light the water.</li>" +
+            "<li>Don't wade into its fishing.</li>" +
+            "<li>Let it bow first, then bow back slower.</li></ul>" +
+            "</div>";
         }
 
         function openBook() {
+          if (S.a3.start) { openBook3(); return; }
           var a2 = !!S.a2.start;
           var h = "<h3>" + (a2 ? "Black Sand Isle · Pages earned" : "Pages earned") + "</h3>";
           if (!S.earned) {
@@ -1015,10 +1424,17 @@
             '<text x="' + x + '" y="' + (y + 7) + '" text-anchor="middle" class="x-map__q">?</text>';
         }
 
+        function village(x, y) {
+          return '<ellipse cx="' + x + '" cy="' + y + '" rx="20" ry="12" fill="#ece4d4" opacity="0.2" filter="url(#xmist)" />' +
+            '<text x="' + x + '" y="' + (y + 5) + '" text-anchor="middle" class="x-map__village x-map__q">?</text>';
+        }
+
         function mapSVG() {
           var r2 = S.earned, done2 = S.a2.earned;
           var label = "Map of the archipelago: Black Sand Isle" + (r2 ? " and the Heron's Isle, joined by a low-tide sand path" : "; the second island is still mist") +
-            (done2 ? "; the Heron's Isle is checked off, the next island is still mist" : "") + ". Castle Fulcor on the horizon, other islands in mist.";
+            (done2 ? "; the Heron's Isle is checked off, the next island is still mist" : "") + ". Castle Fulcor on the horizon, other islands in mist." +
+            " At the castle's foot, three villages: Velan" + (S.a3.guest ? ", visited as a guest and checked off" : S.a3.reached ? ", seen in outline" : ", still mist") +
+            (S.a3.start ? ", joined to the Heron's Isle by a shore path" : "") + "; Kíllen and Fel'lenak, still mist.";
           var s = '<svg class="x-map" viewBox="0 0 400 320" role="img" aria-label="' + esc(label) + '">' +
             '<defs><filter id="xmist" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6" /></filter>' +
             '<radialGradient id="xwater" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#1c1740" /><stop offset="1" stop-color="#0d0b1f" /></radialGradient></defs>' +
@@ -1027,8 +1443,21 @@
             '<path d="M276 72 L276 52 L282 52 L282 44 L288 36 L294 44 L294 52 L304 52 L304 30 L310 16 L316 30 L316 52 L324 52 L324 40 L330 32 L336 40 L336 72 Z" fill="#7fd3f0" opacity="0.3" />' +
             '<text x="306" y="92" text-anchor="middle" class="x-map__faint">Castle Fulcor</text>' +
             '<text x="306" y="109" text-anchor="middle" class="x-map__faint">(seen, not visited)</text>' +
-            mist(55, 135, 34, 18) + mist(170, 118, 30, 16) + mist(372, 160, 26, 16) + mist(196, 296, 26, 14) +
-            '<text x="180" y="176" text-anchor="middle" class="x-map__water">The Twilight Meres</text>';
+            mist(55, 135, 34, 18) + mist(170, 118, 30, 16) + mist(372, 302, 22, 12) + mist(196, 296, 26, 14) +
+            '<text x="180" y="176" text-anchor="middle" class="x-map__water">The Twilight Meres</text>' +
+            village(236, 126) + '<text x="236" y="152" text-anchor="middle" class="x-map__village x-map__faint">Kíllen</text>' +
+            village(370, 126) + '<text x="370" y="152" text-anchor="middle" class="x-map__village x-map__faint">Fel\'lenak</text>';
+          if (S.a3.start) s += '<path d="M338 220 Q388 196 330 150" fill="none" stroke="#ece4d4" stroke-opacity="0.7" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="0.5 7" />';
+          if (S.a3.reached) {
+            s += '<path d="M284 148 L328 148 M288 148 L288 140 L296 134 L304 140 L304 148 M308 148 L308 138 L316 132 L324 138 L324 148" fill="none" stroke="#ece4d4" stroke-opacity="0.85" stroke-width="1.5" stroke-linejoin="round" />';
+          } else {
+            s += village(306, 138);
+          }
+          s += '<text x="296" y="166" text-anchor="middle" class="x-map__village">Velan — village</text>';
+          if (S.a3.guest) {
+            s += '<circle cx="334" cy="130" r="8" fill="#d9b45a" />' +
+              '<path d="M330 130 L333 133 L338 127" fill="none" stroke="#1a1408" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />';
+          }
           if (r2) s += '<path d="M152 236 Q200 256 246 222" fill="none" stroke="#ece4d4" stroke-opacity="0.7" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="0.5 7" />';
           s += '<path d="M50 232 C52 210 82 200 108 204 C134 206 156 216 154 236 C150 256 120 262 94 258 C66 255 48 250 50 232 Z" fill="#17121c" stroke="#f08a3c" stroke-opacity="0.6" />' +
             '<path d="M80 226 L85 212 L90 226 Z M120 222 L124 210 L128 222 Z" fill="#7fd3f0" opacity="0.7" />';
