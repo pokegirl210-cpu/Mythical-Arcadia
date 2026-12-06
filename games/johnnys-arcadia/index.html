@@ -235,7 +235,7 @@
 
       <main class="x-stage" id="stage" aria-live="polite"></main>
 
-      <p class="x-foot">Worldbuilding by Æther, with Corvin. Built by Hark from Corvin's specs and Open World Shape, Dec 5, 2026. Piece five: the Gate of Kíllen. Villager names in Priscoriel.</p>
+      <p class="x-foot">Worldbuilding by Æther, with Corvin. Built by Hark from Corvin's specs and Open World Shape, Dec 5, 2026. Piece six: the School of Lûmenra. The Hinge Trial shares its rule with Cassian's Both Truths trail. Villager names in Priscoriel.</p>
     </div>
 
     <div class="x-overlay" id="overlay" hidden>
@@ -416,6 +416,41 @@
         var ACT5 = { sand5: 1, signs5: 1, clueGate: 1, clueShard: 1, clueRelbesh: 1, keeper5: 1, give5: 1, refuse5: 1, pick5: 1, why5: 1, gave5: 1, write5: 1, end5: 1 };
         var GOAL5 = "Reach Kíllen. Pass the gate as a guest.";
 
+        /* ---------- Act Six: the School of Lûmenra ---------- */
+        var CLUES6 = {
+          light: "In the courtyard my shadow falls toward the lamp and away from it, at the same time. Two things can be true here at once.",
+          door: "Carved over the door: “Nobody enters Lûmenra to be told. You enter to be tried.” No lecture is coming. A rite is.",
+          page: "A student's ledger page on a bench: “Today I was brave.” / “Today I was afraid.” Both entered, neither crossed out. They kept both."
+        };
+
+        var LESSON6 = "You have learned to watch, to ask, to listen, to give. Now learn to hold. Two truths, both of them, at once — and do not let go of either.";
+        var TRUTH_A = "Arcadia is a dream.";
+        var TRUTH_B = "Arcadia is real.";
+
+        var CHALLENGES6 = [
+          { q: "You touched the heron's water. Surely it is real?", real: "Real. I touched it.", dream: "No. Still a dream." },
+          { q: "You will wake one day. Surely it is a dream?", real: "No. It's real.", dream: "Yes. A dream." },
+          { q: "The lanterns answered you. Real, then?", real: "Real, then.", dream: "A dream, still." },
+          { q: "Nothing here takes coin. A dream, then?", real: "No. It's real.", dream: "A dream, then." }
+        ];
+
+        var MERGES6 = [
+          "It's real, and the dream is a metaphor.",
+          "It's a dream that only feels real.",
+          "It's real. “Dream” is just how it feels.",
+          "It's one thing, really: a sort of real dream."
+        ];
+
+        var HOLDS6 = [
+          "Both. I'm not letting go of either.",
+          "It's a dream. It's real. I'm keeping both.",
+          "Both, and I won't trade one for the other.",
+          "A dream, and real. I'm holding both."
+        ];
+
+        var ACT6 = { road6: 1, signs6: 1, clueLight: 1, clueDoor: 1, cluePage: 1, vaelin6: 1, hold1: 1, hold2: 1, hold3: 1, hold4: 1, reset6: 1, held6: 1, write6: 1, end6: 1 };
+        var GOAL6 = "Reach Lûmenra. Become a student, not a tourist.";
+
         var S;
         function fresh() {
           return {
@@ -478,6 +513,18 @@
               pick: "",
               given: "",
               guest: false,
+              wrote: false
+            },
+            a6: {
+              start: 0,
+              end: 0,
+              seen: {},
+              notes: [],
+              reached: false,
+              said: [],
+              ch: null,
+              resets: 0,
+              student: false,
               wrote: false
             }
           };
@@ -1807,12 +1854,267 @@
                 [clock(S.a5.end - S.start), "Total time"]
               ],
               choices: [
+                { label: "Continue: Act Six — The School of Lûmenra", go: "road6", gold: true },
+                { label: "Look at the map", go: "_map" },
+                { label: "Play again", go: "_reset" }
+              ]
+            };
+          },
+
+          /* ---------- Act Six: the School of Lûmenra ---------- */
+          road6: function () {
+            if (!S.a6.start) S.a6.start = Date.now();
+            return {
+              kicker: "Act Six · morning",
+              title: "The road past the gate",
+              text: [
+                "Past Kíllen's gate, the road climbs. At the top sits Lûmenra, the first wizard school: halls, a library, a courtyard where the light behaves strangely, and a door that opens only for a student.",
+                "You are not a student. You are, at best, a man with a bestiary and opinions about moths. The road doesn't seem to mind."
+              ],
+              choices: [
+                { label: "Look at the map", go: "_map" },
+                { label: "Climb to Lûmenra", go: "signs6", gold: true }
+              ]
+            };
+          },
+
+          signs6: function () {
+            var n = Object.keys(S.a6.seen).length;
+            var text = n === 0
+              ? ["The road ends in a courtyard in front of a tall, shut door. Someone sits under the arch with an open ledger. Before you go closer, you could look around."]
+              : ["You add it to the Field notes. The door is still shut. The ledger is still open."];
+            var c = [
+              { label: "Look at the light in the courtyard", go: "clueLight", seen: S.a6.seen.light },
+              { label: "Look at the carving over the door", go: "clueDoor", seen: S.a6.seen.door },
+              { label: "Look at the page left on a bench", go: "cluePage", seen: S.a6.seen.page }
+            ];
+            c.push({ label: n === 3 ? "You've seen enough. Walk up to the door." : "Walk up to the door", go: "vaelin6", gold: true });
+            return { kicker: "Signs · " + n + " of 3 looked at", title: "A courtyard, a door, a ledger", text: text, choices: c };
+          },
+
+          clueLight: function () {
+            note6("light");
+            return {
+              kicker: "Look",
+              title: "Two shadows, one Johnny",
+              text: [
+                "A lamp burns in the middle of the courtyard. Your shadow falls toward it and away from it, at the same time.",
+                "You check. You step left. Both shadows step left. Neither one is wrong, which is more than you can say for your socks."
+              ],
+              choices: [{ label: "Write it down and keep looking", go: "signs6" }]
+            };
+          },
+
+          clueDoor: function () {
+            note6("door");
+            return {
+              kicker: "Look",
+              title: "Carved over the door",
+              text: [
+                "Above the door, in letters cut deep: <span class=\"x-say\">“Nobody enters Lûmenra to be told. You enter to be tried.”</span>",
+                "So there's no lecture coming. Something else is."
+              ],
+              choices: [{ label: "Write it down and keep looking", go: "signs6" }]
+            };
+          },
+
+          cluePage: function () {
+            note6("page");
+            return {
+              kicker: "Look",
+              title: "A page left on a bench",
+              text: [
+                "A student's ledger page lies on a bench, weighted with a pebble. Two lines: <span class=\"x-say\">“Today I was brave.”</span> and <span class=\"x-say\">“Today I was afraid.”</span>",
+                "Both entered, in the same hand. Neither crossed out. Whoever wrote it kept both."
+              ],
+              choices: [{ label: "Write it down and keep looking", go: "signs6" }]
+            };
+          },
+
+          vaelin6: function () {
+            S.a6.reached = true;
+            return {
+              kicker: "The door",
+              title: "Vaelin, the Delver",
+              text: [
+                "The one under the arch is Vaelin, the Delver. He teaches Shadow and Death at Lûmenra and keeps the ledger of things that disagree. He files them. He does not resolve what isn't his to resolve.",
+                "He is quiet and exact. He doesn't lecture. He looks up from the open ledger and says one thing:",
+                "<span class=\"x-say\">“" + LESSON6 + "”</span>",
+                "Then he gives you the pair. <span class=\"x-say\">“" + TRUTH_A + "”</span> and <span class=\"x-say\">“" + TRUTH_B + "”</span> He dips his pen and waits."
+              ],
+              quiet: "New verb: Hold.",
+              choices: [{ label: "Begin the rite", go: "hold1", gold: true }]
+            };
+          },
+
+          hold1: function () {
+            S.a6.said = [];
+            var text = S.a6.resets > 0
+              ? ["The blank line again. Vaelin hasn't moved, except to turn the page back. The first truth goes first."]
+              : ["Vaelin holds his pen over a blank line. The first truth goes first, out loud."];
+            if (S.a6.resets >= 2) text.push("Vaelin says nothing, but turns the student's bench page toward you. <span class=\"x-say\">“Today I was brave.” “Today I was afraid.”</span> Both lines showing.");
+            return {
+              kicker: holdKicker(1),
+              title: "Say the first truth aloud",
+              text: text,
+              choices: shuffle([
+                { label: "“" + TRUTH_A + "”", go: "hold2", arg: TRUTH_A },
+                { label: "“Arcadia is just a dream.”", go: "reset6", arg: { said: "Arcadia is just a dream.", why: "You picked one. “Just” lets go of the other one." } }
+              ])
+            };
+          },
+
+          hold2: function (said) {
+            S.a6.said.push(said);
+            var text = [
+              "<span class=\"x-say\">“" + esc(said) + "”</span> stays in the air where you said it. Vaelin writes it down. Now the second."
+            ];
+            if (S.a6.resets >= 2) text.push("The bench page lies beside you, both lines showing.");
+            return {
+              kicker: holdKicker(2),
+              title: "Say the second",
+              text: text,
+              choices: shuffle([
+                { label: "“" + TRUTH_B + "”", go: "hold3", arg: TRUTH_B },
+                { label: "“So it isn't really a dream.”", go: "reset6", arg: { said: "So it isn't really a dream.", why: "You picked one. You let go of the dream." } },
+                { label: "“Then the dream part was only a feeling.”", go: "reset6", arg: { said: "Then the dream part was only a feeling.", why: "You picked one. You shrank the dream into a feeling." } }
+              ])
+            };
+          },
+
+          hold3: function (said) {
+            S.a6.said.push(said);
+            var ch = CHALLENGES6[Math.floor(Math.random() * CHALLENGES6.length)];
+            var merge = MERGES6[Math.floor(Math.random() * MERGES6.length)];
+            var hold = HOLDS6[Math.floor(Math.random() * HOLDS6.length)];
+            S.a6.ch = ch;
+            var text = [
+              "Both lines hang side by side in the air. Vaelin looks up from the ledger, and tests them.",
+              "<span class=\"x-say\">“" + ch.q + "”</span>"
+            ];
+            if (S.a6.resets >= 2) text.push("The bench page lies beside you, both lines showing.");
+            return {
+              kicker: holdKicker(3),
+              title: "Vaelin tests you",
+              text: text,
+              choices: shuffle([
+                { label: "“" + ch.real + "”", go: "reset6", arg: { said: ch.real, why: "You picked one: real." } },
+                { label: "“" + ch.dream + "”", go: "reset6", arg: { said: ch.dream, why: "You picked one: dream." } },
+                { label: "“" + merge + "”", go: "reset6", arg: { said: merge, why: "You merged them into one. That's still picking one." } },
+                { label: "“" + hold + "”", go: "hold4", arg: hold }
+              ])
+            };
+          },
+
+          hold4: function (said) {
+            S.a6.said.push(said);
+            var text = [
+              "<span class=\"x-say\">“" + esc(said) + "”</span> Vaelin nods, once, exactly. He turns the ledger toward you and holds out the pen. One blank line."
+            ];
+            if (S.a6.resets >= 2) text.push("The bench page lies beside you, both lines showing.");
+            return {
+              kicker: holdKicker(4),
+              title: "Write it down",
+              text: text,
+              choices: shuffle([
+                { label: "Both lines, side by side, neither crossed out", go: "held6" },
+                { label: "“Real”, with “dream” crossed out", go: "reset6", arg: { said: "Real. (dream, crossed out)", why: "You picked one. You crossed out the dream." } },
+                { label: "“Dream”, with a footnote: “but it feels real”", go: "reset6", arg: { said: "Dream. (but it feels real)", why: "You picked one. The real became a footnote." } },
+                { label: "One now, the other later", go: "reset6", arg: { said: "One now, the other later.", why: "You picked one, then the other. Not both at once." } }
+              ])
+            };
+          },
+
+          reset6: function (r) {
+            S.a6.said.push(r.said);
+            S.a6.resets++;
+            var spoken = S.a6.said.map(function (s) { return "<span class=\"x-say\">“" + esc(s) + "”</span>"; }).join(" ");
+            return {
+              kicker: "Let go",
+              title: "The pair unspools",
+              text: [
+                spoken + " The lines come apart in the air, letter by letter, and fade.",
+                "Vaelin turns his ledger back to a blank line and simply waits.",
+                "Nobody refuses you. Nothing is lost but the holding. You start again."
+              ],
+              hint: { title: "Why it came apart", body: r.why },
+              quiet: "Rites re-held: " + S.a6.resets,
+              choices: [{ label: "Hold it again", go: "hold1", gold: true }]
+            };
+          },
+
+          held6: function () {
+            if (!S.a6.student) {
+              S.a6.student = true;
+              toast("Lûmenra: you are a student here.");
+            }
+            return {
+              kicker: "Held",
+              title: "The page seals",
+              text: [
+                "You write both lines, side by side. Neither crossed out. The page seals, and the two lines lock in place next to each other, like they were always going to.",
+                "The door opens. Vaelin writes one entry in his ledger and closes it.",
+                "Beyond the school, on the horizon, a castle you haven't seen before stands dark and unlit. The castle is where the holding gets tested. Not today."
+              ],
+              quiet: "Your pencil is already out.",
+              choices: [{ label: "Write it down", go: "write6", gold: true }]
+            };
+          },
+
+          write6: function () {
+            if (!S.a6.wrote) {
+              S.a6.wrote = true;
+              updateBookBtn();
+              toast("New section: Ways of Holding.");
+            }
+            return {
+              kicker: "Write it down",
+              title: "Ways of Holding",
+              text: [
+                "You start a new section after Ways of Giving: Ways of Holding. Entry one, The dream and the real.",
+                "It's the first entry that doesn't end in an answer. It ends in two. You write them side by side and leave them there."
+              ],
+              choices: [
+                { label: "Read the new section", go: "_book" },
+                { label: "Walk through the door", go: "end6", gold: true }
+              ]
+            };
+          },
+
+          end6: function () {
+            if (!S.a6.end) S.a6.end = Date.now();
+            return {
+              kicker: "Johnny's Arcadia",
+              title: "End of Act Six",
+              text: [
+                "The door of Lûmenra stands open behind you. In the courtyard, your shadow still falls both ways. You've stopped checking."
+              ],
+              quiet: "Fel'lenak: still mist. The other schools: still mist. The castle: waiting.",
+              stats: [
+                [(S.earned ? 1 : 0) + (S.a2.earned ? 1 : 0), "Creature pages"],
+                [S.a3.wrote ? 1 : 0, "Ways of Asking"],
+                [S.a4.wrote ? 1 : 0, "Ways of Crossing"],
+                [S.a5.wrote ? 1 : 0, "Ways of Giving"],
+                [S.a6.wrote ? 1 : 0, "Ways of Holding"],
+                [S.a6.resets, "Rites re-held"],
+                [clock(S.a6.end - S.a6.start), "Act Six time"],
+                [clock(S.a6.end - S.start), "Total time"]
+              ],
+              choices: [
                 { label: "Look at the map", go: "_map" },
                 { label: "Play again", go: "_reset", gold: true }
               ]
             };
           }
         };
+
+        function holdKicker(n) {
+          return "Hold · " + n + " of 4" + (S.a6.resets ? " · re-held " + S.a6.resets : "");
+        }
+
+        function note6(key) {
+          if (!S.a6.seen[key]) { S.a6.seen[key] = true; S.a6.notes.push(CLUES6[key]); }
+        }
 
         function sound4() {
           var t = S.a4;
@@ -1873,8 +2175,8 @@
           stage.classList.add("is-out");
           setTimeout(function () {
             render(scenes[id](arg));
-            goal.textContent = ACT5[id] ? GOAL5 : ACT4[id] ? GOAL4 : ACT3[id] ? GOAL3 : ACT2[id] ? GOAL2 : GOAL1;
-            goal.hidden = id === "arrival" || id === "end" || id === "camp" || id === "reply" || id === "camp2" || id === "end2" || id === "end3" || id === "end4" || id === "end5";
+            goal.textContent = ACT6[id] ? GOAL6 : ACT5[id] ? GOAL5 : ACT4[id] ? GOAL4 : ACT3[id] ? GOAL3 : ACT2[id] ? GOAL2 : GOAL1;
+            goal.hidden = id === "arrival" || id === "end" || id === "camp" || id === "reply" || id === "camp2" || id === "end2" || id === "end3" || id === "end4" || id === "end5" || id === "end6";
             window.scrollTo(0, 0);
             requestAnimationFrame(function () { stage.classList.remove("is-out"); busy = false; });
           }, instant ? 0 : 300);
@@ -1917,7 +2219,7 @@
 
         /* ---------- bestiary ---------- */
         function updateBookBtn() {
-          bookBtn.textContent = "Bestiary (" + ((S.earned ? 1 : 0) + (S.a2.earned ? 1 : 0) + (S.a3.wrote ? 1 : 0) + (S.a4.wrote ? 1 : 0) + (S.a5.wrote ? 1 : 0)) + ")";
+          bookBtn.textContent = "Bestiary (" + ((S.earned ? 1 : 0) + (S.a2.earned ? 1 : 0) + (S.a3.wrote ? 1 : 0) + (S.a4.wrote ? 1 : 0) + (S.a5.wrote ? 1 : 0) + (S.a6.wrote ? 1 : 0)) + ")";
         }
 
         function noteList(notes, empty) {
@@ -1973,6 +2275,21 @@
                 "</div>";
             }
           }
+          if (S.a6.start) {
+            h += "<h3>Ways of Holding</h3>";
+            if (!S.a6.wrote) {
+              h += '<p class="x-empty">Nothing yet. Lûmenra\'s door hasn\'t opened for you.</p>';
+            } else {
+              h += '<div class="x-page">' +
+                '<p class="x-page__name">1. The dream and the real</p>' +
+                '<p class="x-page__sci">Learned at Lûmenra, from Vaelin</p>' +
+                "<ol><li>Arcadia is a dream.</li><li>Arcadia is real.</li><li>Keep both.</li><li>Don't cross either out.</li>" +
+                "<li>Don't merge them into one.</li><li>If you pick one, the rite starts over.</li></ol>" +
+                "<dl><dt>Rites re-held</dt><dd>" + S.a6.resets + "</dd></dl>" +
+                "<p><i>Two truths, both of them, at once — and do not let go of either.</i></p>" +
+                "</div>";
+            }
+          }
           h += "<h3>People</h3>";
           if (!S.a3.wrote) {
             h += '<p class="x-empty">Nobody written down yet.</p>';
@@ -1980,13 +2297,14 @@
             h += '<ul class="x-people">' + PEOPLE.map(function (p) {
               var d = p[0] === "Rélbesh" && S.a5.wrote ? "Trader; lives in Kíllen and keeps its gate. Will answer Johnny's questions from here on." : p[2];
               return "<li><b>" + esc(p[0]) + "</b> <i>(“" + esc(p[1]) + "”)</i>. " + esc(d) + "</li>";
-            }).join("") + "</ul>";
+            }).join("") + (S.a6.reached ? "<li><b>Vaelin</b> <i>(the Delver)</i>. Teaches Shadow and Death at Lûmenra; keeps the ledger of things that disagree.</li>" : "") + "</ul>";
           }
           h += "<h3>Field notes · Act One, Black Sand Isle</h3>" + noteList(S.notes, "No notes from this act.");
           h += "<h3>Field notes · Act Two, The Heron's Isle</h3>" + noteList(S.a2.notes, "No notes from this act.");
           h += "<h3>Field notes · Act Three, Velan</h3>" + noteList(S.a3.notes, "No notes yet. Look around before you walk to the lane's edge.");
           if (S.a4.start) h += "<h3>Field notes · Act Four, The Meres</h3>" + noteList(S.a4.notes, "Nothing heard yet. Stand still and listen.");
           if (S.a5.start) h += "<h3>Field notes · Act Five, Kíllen</h3>" + noteList(S.a5.notes, "No notes yet. Look around before you walk up to the gate.");
+          if (S.a6.start) h += "<h3>Field notes · Act Six, Lûmenra</h3>" + noteList(S.a6.notes, "No notes yet. Look around the courtyard before you walk up to the door.");
           h += "<h3>Earlier scribbles (the tutorial)</h3><ul class=\"x-scribble\">" +
             "<li>the big quiet ones</li><li>lantern-drinkers</li><li>do-not-swat (see: eyebrow incident)</li></ul>";
           bookBody.innerHTML = h;
@@ -2114,7 +2432,8 @@
             " At the castle's foot, three villages: Velan" + (S.a3.guest ? ", visited as a guest and checked off" : S.a3.reached ? ", seen in outline" : ", still mist") +
             (S.a3.start ? ", joined to the Heron's Isle by a shore path" : "") +
             (S.a5.guest ? "; Kíllen, in outline with its gate, entered as a guest and checked off; Fel'lenak, still mist." : S.a5.reached ? "; Kíllen, seen in outline with its gate; Fel'lenak, still mist." : "; Kíllen and Fel'lenak, still mist.") +
-            (S.a4.crossed ? " The Twilight Meres are crossable from Velan's shore to a far shore, with firm-sand lines showing and the mist thinned; a dotted line leads from the far shore toward Kíllen." : "");
+            (S.a4.crossed ? " The Twilight Meres are crossable from Velan's shore to a far shore, with firm-sand lines showing and the mist thinned; a dotted line leads from the far shore toward Kíllen." : "") +
+            (S.a6.start ? " A road climbs from Kíllen to Lûmenra, the first school" + (S.a6.student ? ", in outline and checked off: Johnny is a student there. Beyond it, a faint unlit castle on the horizon, not yet reachable." : S.a6.reached ? ", seen in outline." : ", still mist.") : "");
           var s = '<svg class="x-map" viewBox="0 0 400 320" role="img" aria-label="' + esc(label) + '">' +
             '<defs><filter id="xmist" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6" /></filter>' +
             '<radialGradient id="xwater" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#1c1740" /><stop offset="1" stop-color="#0d0b1f" /></radialGradient></defs>' +
@@ -2127,14 +2446,15 @@
             (S.a4.crossed ? meresWater() : "") +
             '<text x="180" y="176" text-anchor="middle" class="x-map__water">The Twilight Meres</text>' +
             (S.a5.reached ? killenOutline() : village(236, 126) + '<text x="236" y="152" text-anchor="middle" class="x-map__village x-map__faint">Kíllen</text>') +
-            village(370, 126) + '<text x="370" y="152" text-anchor="middle" class="x-map__village x-map__faint">Fel\'lenak</text>';
+            village(370, 126) + '<text x="370" y="152" text-anchor="middle" class="x-map__village x-map__faint">Fel\'lenak</text>' +
+            (S.a6.start ? lumenra() : "");
           if (S.a3.start) s += '<path d="M338 220 Q388 196 330 150" fill="none" stroke="#ece4d4" stroke-opacity="0.7" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="0.5 7" />';
           if (S.a3.reached) {
             s += '<path d="M284 148 L328 148 M288 148 L288 140 L296 134 L304 140 L304 148 M308 148 L308 138 L316 132 L324 138 L324 148" fill="none" stroke="#ece4d4" stroke-opacity="0.85" stroke-width="1.5" stroke-linejoin="round" />';
           } else {
             s += village(306, 138);
           }
-          s += '<text x="296" y="166" text-anchor="middle" class="x-map__village">Velan — village</text>';
+          s += '<text x="310" y="168" text-anchor="middle" class="x-map__village">Velan — village</text>';
           if (S.a3.guest) {
             s += '<circle cx="334" cy="130" r="8" fill="#d9b45a" />' +
               '<path d="M330 130 L333 133 L338 127" fill="none" stroke="#1a1408" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />';
@@ -2164,10 +2484,29 @@
         function killenOutline() {
           var s = '<path d="M208 138 L222 138 M210 138 L210 129 L216 123 L222 129 L222 138 M228 138 L228 127 Q238 115 248 127 L248 138" fill="none" stroke="#ece4d4" stroke-opacity="0.85" stroke-width="1.5" stroke-linejoin="round" />' +
             '<path d="M234 120 L238 116 L242 120" fill="none" stroke="#d9b45a" stroke-width="1.2" stroke-linecap="round" />' +
-            '<text x="230" y="154" text-anchor="middle" class="x-map__village">Kíllen — gate</text>';
+            '<text x="222" y="154" text-anchor="middle" class="x-map__village">Kíllen — gate</text>';
           if (S.a5.guest) {
             s += '<circle cx="258" cy="124" r="7" fill="#d9b45a" />' +
               '<path d="M254.5 124 L257 126.5 L261.5 121" fill="none" stroke="#1a1408" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />';
+          }
+          return s;
+        }
+
+        function lumenra() {
+          var s = '<path d="M206 126 Q170 94 124 98" fill="none" stroke="#ece4d4" stroke-opacity="0.7" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="0.5 7" />';
+          if (S.a6.student) {
+            s += '<path d="M72 72 L72 58 L78 58 L78 50 L84 50 L84 58 L92 58 L92 42 L98 32 L104 42 L104 58 L112 58 L112 50 L118 50 L118 58 L124 58 L124 72 Z" fill="#ece4d4" fill-opacity="0.08" stroke="#ece4d4" stroke-opacity="0.3" stroke-width="1" stroke-linejoin="round" />' +
+              '<text x="98" y="24" text-anchor="middle" class="x-map__village x-map__faint">castle — not yet</text>';
+          }
+          if (S.a6.reached) {
+            s += '<path d="M80 104 L120 104 M84 104 L84 88 L88 80 L92 88 L92 104 M92 104 L92 94 L108 94 L108 104 M108 104 L108 86 L112 78 L116 86 L116 104 M97 104 L97 100 Q100 96 103 100 L103 104" fill="none" stroke="#ece4d4" stroke-opacity="0.85" stroke-width="1.5" stroke-linejoin="round" />' +
+              '<text x="100" y="117" text-anchor="middle" class="x-map__village">Lûmenra — school</text>';
+            if (S.a6.student) {
+              s += '<circle cx="126" cy="84" r="7" fill="#d9b45a" />' +
+                '<path d="M122.5 84 L125 86.5 L129.5 81" fill="none" stroke="#1a1408" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />';
+            }
+          } else {
+            s += village(100, 94) + '<text x="100" y="117" text-anchor="middle" class="x-map__village x-map__faint">Lûmenra</text>';
           }
           return s;
         }
