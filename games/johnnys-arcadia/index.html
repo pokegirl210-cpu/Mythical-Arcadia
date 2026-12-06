@@ -93,6 +93,7 @@
         color: var(--x-bone-dim); text-decoration: line-through; opacity: 0.75;
       }
       .x-choice:disabled small { text-decoration: none; display: inline; margin-left: 6px; }
+      .x-choice.x-choice--done:disabled { text-decoration: none; }
       .x-choice--go { border-color: var(--x-gold); background-color: #211c25; }
       .x-choice--go:hover { background-color: #322a2a; }
       .x-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 8px 0 4px; }
@@ -217,7 +218,7 @@
 
       <main class="x-stage" id="stage" aria-live="polite"></main>
 
-      <p class="x-foot">Worldbuilding by Æther, with Corvin. Built by Hark from Corvin's specs and Open World Shape, Dec 5, 2026. Piece three: Velan. Villager names in Priscoriel.</p>
+      <p class="x-foot">Worldbuilding by Æther, with Corvin. Built by Hark from Corvin's specs and Open World Shape, Dec 5, 2026. Piece four: the Meres. Villager names in Priscoriel.</p>
     </div>
 
     <div class="x-overlay" id="overlay" hidden>
@@ -332,6 +333,32 @@
         var ACT3 = { shore3: 1, signs3: 1, clueStar: 1, clueTrader: 1, clueHummer: 1, edge: 1, teach: 1, ask3: 1, break3: 1, asked3: 1, early3: 1, pass3: 1, guest3: 1, hearth3: 1, write3: 1, end3: 1 };
         var GOAL3 = "Reach the village. Get in as a guest, not a passer-through.";
 
+        /* ---------- Act Four: the Meres ---------- */
+        var STEADY = [
+          "The hiss is steady. Still going out.",
+          "Water slides past your boots, seaward. The hiss is steady.",
+          "A steady hiss, the whole length of the shore. Still going out.",
+          "The shallows draw off the sand with a long, even hiss."
+        ];
+
+        var WHY4 = {
+          early: "too early", late: "too late", moons: "too late", book: "too late",
+          loud: "too loud", heron: "too loud", hurry: "without listening", run: "without listening"
+        };
+
+        var CLUES4 = {
+          steady: "Low water going out: a steady hiss, the whole length of the shore.",
+          thin: "Then the hiss thins.",
+          stop: "Then it stops. Everything very quiet. The moons perfectly still.",
+          turn: "After the quiet: a soft drawing-in, like a breath taken through teeth. The water has turned.",
+          fish: "A heron fishing beside the line makes no sound at all.",
+          behind: "On the last stretch, the drawing-in started behind me. Kept the pace.",
+          wait: "Sat out a whole tide: the drawing-in, high still water, the long hiss going out, the hiss thinning."
+        };
+
+        var ACT4 = { morning4: 1, shore4: 1, tide4: 1, start4: 1, cross4: 1, fail4: 1, wait4: 1, far4: 1, write4: 1, end4: 1 };
+        var GOAL4 = "Cross the Meres on the firm sand. Listen for when.";
+
         var S;
         function fresh() {
           return {
@@ -366,6 +393,21 @@
               reached: false,
               early: false,
               guest: false,
+              wrote: false
+            },
+            a4: {
+              start: 0,
+              end: 0,
+              heard: {},
+              notes: [],
+              log: [],
+              missed: 0,
+              shuttered: false,
+              listens: 0,
+              slackAt: 0,
+              vary: 0,
+              step: 0,
+              crossed: false,
               wrote: false
             }
           };
@@ -1048,6 +1090,7 @@
                   "The lane runs ahead, lanterns burning, every door sealed and starred. Kesh'hal waits beside you. Across the lane, on her step, the old woman hums.",
                   "Nobody is stopping you. That's what makes it hard."
                 ];
+            if (S.a3.failCount >= 2) text.push("Kesh'hal says nothing, but her eyes go to the lane step, where Kílmek is humming.");
             var c = APPROACHES3.map(function (a) {
               return {
                 label: a.label,
@@ -1209,12 +1252,249 @@
                 [clock(S.a3.end - S.start), "Total time"]
               ],
               choices: [
+                { label: "Continue: Act Four — The Meres", go: "morning4", gold: true },
+                { label: "Look at the map", go: "_map" },
+                { label: "Play again", go: "_reset" }
+              ]
+            };
+          },
+
+          /* ---------- Act Four: the Meres ---------- */
+          morning4: function () {
+            if (!S.a4.start) S.a4.start = Date.now();
+            return {
+              kicker: "Act Four · morning",
+              title: "A question, asked",
+              text: [
+                "Morning in Velan. You have a new right, so you use it. You ask Kesh'hal: <span class=\"x-say\">\"How do I get to Kíllen?\"</span>",
+                "She doesn't make you earn it twice. <span class=\"x-say\">\"Across the Meres. The water will tell you when.\"</span>",
+                "You check the lantern. Two dusk-moths, drinking quietly. Still reasonable."
+              ],
+              choices: [
+                { label: "Look at the map", go: "_map" },
+                { label: "Go down to the shore", go: "shore4", gold: true }
+              ]
+            };
+          },
+
+          shore4: function () {
+            return {
+              kicker: "The shore below Velan",
+              title: "The Meres, going out",
+              text: [
+                "Below Velan, the reflected moons lie still on the shallows. Under the surface, lines of firm pale sand show through.",
+                "Far off, a heron fishes. The water is going out with a steady hiss."
+              ],
+              choices: [{ label: "Walk to the water's edge", go: "tide4", arg: "new", gold: true }]
+            };
+          },
+
+          tide4: function (a) {
+            var t = S.a4, text;
+            if (a === "new") {
+              t.listens = 0;
+              t.slackAt = 2 + Math.floor(Math.random() * 3);
+              t.vary = Math.floor(Math.random() * STEADY.length);
+              text = t.missed === 0
+                ? ["You stand at the water's edge. The hiss of the outgoing water runs the whole length of the shore. Somewhere out there is a firm line, and a right time to be on it."]
+                : ["Low water again, going out. The hiss runs the length of the shore. It isn't the same tide as last time. It never is."];
+            } else if (a === "shutter") {
+              t.shuttered = true;
+              text = ["You close the lantern's shutter. The moths settle in the dark. Nothing on the water is lit."];
+            } else {
+              t.listens++;
+              text = [sound4()];
+            }
+            return {
+              kicker: "Listen" + (t.missed ? " · tide " + (t.missed + 1) : ""),
+              title: a === "listen" ? "You stand still" : "The water's edge",
+              text: text,
+              quiet: t.missed ? missLog() : "",
+              choices: [
+                { label: "Shutter the lantern", go: "tide4", arg: "shutter", disabled: t.shuttered, done: true, tag: t.shuttered ? "(shuttered)" : "" },
+                { label: "Stand still and listen", go: "tide4", arg: "listen" },
+                { label: "Start across now", go: "start4" }
+              ]
+            };
+          },
+
+          start4: function () {
+            var t = S.a4;
+            if (t.listens < t.slackAt) return scenes.fail4("early");
+            if (t.listens > t.slackAt) return scenes.fail4("late");
+            if (!t.shuttered) return scenes.fail4("loud");
+            return scenes.cross4(1);
+          },
+
+          cross4: function (n) {
+            S.a4.step = n;
+            var text, c;
+            if (n === 1) {
+              text = [
+                "You step out onto the firm line, lantern dark. The sand holds under a hand's depth of water. The moons lie still on either side."
+              ];
+              c = [
+                { label: "Listen, then step", go: "cross4", arg: 2 },
+                { label: "Hurry, step without listening", go: "fail4", arg: "hurry" },
+                { label: "Stop to look at the reflected moons", go: "fail4", arg: "moons" }
+              ];
+            } else if (n === 2) {
+              note4("fish");
+              text = [
+                "You listen. Nothing but the drip off your boots. The sand holds, and you step.",
+                "Ahead, close beside the line, the heron is fishing. It hasn't moved in a while. Neither should you."
+              ];
+              c = [
+                { label: "Stand still, let it fish, then listen and step", go: "cross4", arg: 3 },
+                { label: "Hurry, step without listening", go: "fail4", arg: "hurry" },
+                { label: "Call out to the heron", go: "fail4", arg: "heron" }
+              ];
+            } else {
+              note4("behind");
+              text = [
+                "You stand still. The heron's beak goes in without a splash and comes up silver. You listen to the quiet, and step past it.",
+                "Then, behind you: a soft drawing-in, like a breath taken through teeth. The water has turned, and it is coming back along the line."
+              ];
+              c = [
+                { label: "Keep the pace, listening", go: "far4" },
+                { label: "Run", go: "fail4", arg: "run" },
+                { label: "Check the bestiary for tips", go: "fail4", arg: "book" }
+              ];
+            }
+            return { kicker: "Crossing · step " + n + " of 3", title: n === 3 ? "Behind you" : n === 2 ? "The heron, fishing" : "The firm line", text: text, choices: shuffle(c) };
+          },
+
+          fail4: function (why) {
+            var t = S.a4;
+            t.missed++;
+            t.log.push(WHY4[why]);
+            var lines = {
+              early: "You step out onto the pale line. The sand under the shallows is still soft, and it swallows your boot to the ankle.",
+              late: "You start across. Under the quiet, the drawing-in is already running the other way. The water has turned, and it wants its sand back.",
+              loud: "You start across with the lantern open. Light spills on the water, the fish scatter, and far off the heron lifts away.",
+              hurry: "You step without listening. Your boot lands off the firm line, and the sand softens around it.",
+              moons: "You stop to look at the reflected moons. They are very beautiful. Behind them, quietly, the water turns.",
+              heron: "\"Hello!\" crosses the water like a dropped plate. The heron fishes in silence, and you've broken it. It lifts away, and its wingbeats ripple the line under you.",
+              run: "You run. Each splash throws you further off the firm line.",
+              book: "You stop and leaf through the bestiary. Nothing in it about tides. Yet. When you look up, the drawing-in has reached your heels."
+            };
+            return {
+              kicker: "Missed",
+              title: "The water takes the path",
+              text: [
+                lines[why],
+                "The water takes the path. The sand softens, the moons break, and you wade back to shore with wet socks.",
+                "The world refuses guests; it doesn't drown them."
+              ],
+              quiet: missLog(),
+              choices: [{ label: "Sit down on the shore", go: "wait4", gold: true }]
+            };
+          },
+
+          wait4: function () {
+            note4("wait");
+            return {
+              kicker: "Waiting",
+              title: "A whole tide",
+              text: [
+                "You sit on the shore, wring out your socks, and let the whole tide go by.",
+                "First the drawing-in, soft, like breath through teeth. Then high water, still and full of moons. Then the long hiss, going out. Then the hiss, thinning."
+              ],
+              choices: [{ label: "Wait for the next low tide", go: "tide4", arg: "new", gold: true }]
+            };
+          },
+
+          far4: function () {
+            if (!S.a4.crossed) { S.a4.crossed = true; toast("The Meres: crossable."); }
+            return {
+              kicker: "The far shore",
+              title: "Firm ground",
+              text: [
+                "You keep the pace. Listen, step. The drawing-in follows you the whole way and never quite catches up.",
+                "Your boots find firm ground at the edge of a new shore. Behind you, the water closes over the line.",
+                "Ahead, a sand line leads on toward distant lanterns. Kíllen is that way. Not today."
+              ],
+              quiet: "Your pencil is already out.",
+              choices: [{ label: "Write it down", go: "write4", gold: true }]
+            };
+          },
+
+          write4: function () {
+            if (!S.a4.wrote) {
+              S.a4.wrote = true;
+              updateBookBtn();
+              toast("New section: Ways of Crossing.");
+            }
+            return {
+              kicker: "Write it down",
+              title: "Ways of Crossing",
+              text: [
+                "Nobody taught you this one. The water did, by refusing you until you listened.",
+                "You start another section after Ways of Asking: Ways of Crossing. Entry one, Reading the turn. It took you " + tides4() + "."
+              ],
+              choices: [
+                { label: "Read the new section", go: "_book" },
+                { label: "Watch the water come in", go: "end4", gold: true }
+              ]
+            };
+          },
+
+          end4: function () {
+            if (!S.a4.end) S.a4.end = Date.now();
+            return {
+              kicker: "Johnny's Arcadia",
+              title: "End of Act Four",
+              text: [
+                "The Meres come in behind you, full of moons, the firm line gone under. Out on the water, a heron fishes in silence, unlit."
+              ],
+              quiet: "Kíllen: still mist.",
+              stats: [
+                [(S.earned ? 1 : 0) + (S.a2.earned ? 1 : 0), "Creature pages"],
+                [S.a3.wrote ? 1 : 0, "Ways of Asking"],
+                [S.a4.wrote ? 1 : 0, "Ways of Crossing"],
+                [S.a4.missed, "Tides missed"],
+                [clock(S.a4.end - S.a4.start), "Act Four time"],
+                [clock(S.a4.end - S.start), "Total time"]
+              ],
+              choices: [
                 { label: "Look at the map", go: "_map" },
                 { label: "Play again", go: "_reset", gold: true }
               ]
             };
           }
         };
+
+        function sound4() {
+          var t = S.a4;
+          if (t.listens < t.slackAt - 1) { note4("steady"); return STEADY[(t.vary + t.listens) % STEADY.length]; }
+          if (t.listens === t.slackAt - 1) { note4("thin"); return "The hiss is thinner now."; }
+          if (t.listens === t.slackAt) { note4("stop"); return "The hiss stops. Everything is very quiet. The moons lie perfectly still."; }
+          note4("turn");
+          if (t.listens === t.slackAt + 1) return "Under the quiet, a soft drawing-in, like a breath taken through teeth. The water has turned.";
+          return "The drawing-in is louder now. The shallows creep back up the sand.";
+        }
+
+        function missLog() {
+          var t = S.a4;
+          return "Tides missed: " + t.missed + " — " + t.log.join(" · ");
+        }
+
+        function tides4() {
+          var m = S.a4.missed;
+          return m === 0 ? "first tide" : (m + 1) + " tides (" + m + " missed)";
+        }
+
+        function shuffle(arr) {
+          for (var i = arr.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var x = arr[i]; arr[i] = arr[j]; arr[j] = x;
+          }
+          return arr;
+        }
+
+        function note4(key) {
+          if (!S.a4.heard[key]) { S.a4.heard[key] = true; S.a4.notes.push(CLUES4[key]); }
+        }
 
         function note3(key) {
           if (!S.a3.seen[key]) { S.a3.seen[key] = true; S.a3.notes.push(CLUES3[key]); }
@@ -1239,8 +1519,8 @@
           stage.classList.add("is-out");
           setTimeout(function () {
             render(scenes[id](arg));
-            goal.textContent = ACT3[id] ? GOAL3 : ACT2[id] ? GOAL2 : GOAL1;
-            goal.hidden = id === "arrival" || id === "end" || id === "camp" || id === "reply" || id === "camp2" || id === "end2" || id === "end3";
+            goal.textContent = ACT4[id] ? GOAL4 : ACT3[id] ? GOAL3 : ACT2[id] ? GOAL2 : GOAL1;
+            goal.hidden = id === "arrival" || id === "end" || id === "camp" || id === "reply" || id === "camp2" || id === "end2" || id === "end3" || id === "end4";
             window.scrollTo(0, 0);
             requestAnimationFrame(function () { stage.classList.remove("is-out"); busy = false; });
           }, instant ? 0 : 300);
@@ -1261,7 +1541,7 @@
           }
           h += '<ul class="x-choices">';
           sc.choices.forEach(function (c, i) {
-            var cls = "x-choice" + (c.gold ? " x-choice--go" : "") + (c.seen ? " is-seen" : "");
+            var cls = "x-choice" + (c.gold ? " x-choice--go" : "") + (c.seen ? " is-seen" : "") + (c.done ? " x-choice--done" : "");
             h += '<li><button type="button" class="' + cls + '" data-i="' + i + '"' + (c.disabled ? " disabled" : "") + ">" +
               esc(c.label) +
               (c.tag ? "<small>" + esc(c.tag) + "</small>" : "") +
@@ -1282,7 +1562,7 @@
 
         /* ---------- bestiary ---------- */
         function updateBookBtn() {
-          bookBtn.textContent = "Bestiary (" + ((S.earned ? 1 : 0) + (S.a2.earned ? 1 : 0) + (S.a3.wrote ? 1 : 0)) + ")";
+          bookBtn.textContent = "Bestiary (" + ((S.earned ? 1 : 0) + (S.a2.earned ? 1 : 0) + (S.a3.wrote ? 1 : 0) + (S.a4.wrote ? 1 : 0)) + ")";
         }
 
         function noteList(notes, empty) {
@@ -1308,6 +1588,21 @@
               "<p><i>A nod can be copied. A question has to be meant.</i></p>" +
               "</div>";
           }
+          if (S.a4.start) {
+            h += "<h3>Ways of Crossing</h3>";
+            if (!S.a4.wrote) {
+              h += '<p class="x-empty">Nothing yet. The Meres haven\'t let you across.</p>';
+            } else {
+              h += '<div class="x-page">' +
+                '<p class="x-page__name">1. Reading the turn</p>' +
+                '<p class="x-page__sci">Learned on the Meres, from the water</p>' +
+                "<ol><li>Shutter the lantern.</li><li>Stand still.</li><li>Listen until the hiss of the outgoing water stops. That is your moment.</li>" +
+                "<li>Listen before every step.</li><li>Let the herons fish.</li><li>When you hear the drawing-in behind you, keep your pace. Don't run.</li></ol>" +
+                "<dl><dt>Tides</dt><dd>" + esc(tides4()) + "</dd></dl>" +
+                "<p><i>The tide is never the same twice.</i></p>" +
+                "</div>";
+            }
+          }
           h += "<h3>People</h3>";
           if (!S.a3.wrote) {
             h += '<p class="x-empty">Nobody written down yet.</p>';
@@ -1319,6 +1614,7 @@
           h += "<h3>Field notes · Act One, Black Sand Isle</h3>" + noteList(S.notes, "No notes from this act.");
           h += "<h3>Field notes · Act Two, The Heron's Isle</h3>" + noteList(S.a2.notes, "No notes from this act.");
           h += "<h3>Field notes · Act Three, Velan</h3>" + noteList(S.a3.notes, "No notes yet. Look around before you walk to the lane's edge.");
+          if (S.a4.start) h += "<h3>Field notes · Act Four, The Meres</h3>" + noteList(S.a4.notes, "Nothing heard yet. Stand still and listen.");
           h += "<h3>Earlier scribbles (the tutorial)</h3><ul class=\"x-scribble\">" +
             "<li>the big quiet ones</li><li>lantern-drinkers</li><li>do-not-swat (see: eyebrow incident)</li></ul>";
           bookBody.innerHTML = h;
@@ -1434,7 +1730,8 @@
           var label = "Map of the archipelago: Black Sand Isle" + (r2 ? " and the Heron's Isle, joined by a low-tide sand path" : "; the second island is still mist") +
             (done2 ? "; the Heron's Isle is checked off, the next island is still mist" : "") + ". Castle Fulcor on the horizon, other islands in mist." +
             " At the castle's foot, three villages: Velan" + (S.a3.guest ? ", visited as a guest and checked off" : S.a3.reached ? ", seen in outline" : ", still mist") +
-            (S.a3.start ? ", joined to the Heron's Isle by a shore path" : "") + "; Kíllen and Fel'lenak, still mist.";
+            (S.a3.start ? ", joined to the Heron's Isle by a shore path" : "") + "; Kíllen and Fel'lenak, still mist." +
+            (S.a4.crossed ? " The Twilight Meres are crossable from Velan's shore to a far shore, with firm-sand lines showing and the mist thinned; a dotted line leads from the far shore toward Kíllen." : "");
           var s = '<svg class="x-map" viewBox="0 0 400 320" role="img" aria-label="' + esc(label) + '">' +
             '<defs><filter id="xmist" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6" /></filter>' +
             '<radialGradient id="xwater" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#1c1740" /><stop offset="1" stop-color="#0d0b1f" /></radialGradient></defs>' +
@@ -1444,6 +1741,7 @@
             '<text x="306" y="92" text-anchor="middle" class="x-map__faint">Castle Fulcor</text>' +
             '<text x="306" y="109" text-anchor="middle" class="x-map__faint">(seen, not visited)</text>' +
             mist(55, 135, 34, 18) + mist(170, 118, 30, 16) + mist(372, 302, 22, 12) + mist(196, 296, 26, 14) +
+            (S.a4.crossed ? meresWater() : "") +
             '<text x="180" y="176" text-anchor="middle" class="x-map__water">The Twilight Meres</text>' +
             village(236, 126) + '<text x="236" y="152" text-anchor="middle" class="x-map__village x-map__faint">Kíllen</text>' +
             village(370, 126) + '<text x="370" y="152" text-anchor="middle" class="x-map__village x-map__faint">Fel\'lenak</text>';
@@ -1478,6 +1776,15 @@
             s += mist(290, 215, 52, 30);
           }
           return s + "</svg>";
+        }
+
+        function meresWater() {
+          return '<ellipse cx="196" cy="176" rx="72" ry="20" fill="#7fd3f0" opacity="0.12" />' +
+            '<ellipse cx="200" cy="172" rx="48" ry="10" fill="#ece4d4" opacity="0.07" filter="url(#xmist)" />' +
+            '<path d="M150 163 Q200 156 248 165 M140 188 Q192 197 252 184" fill="none" stroke="#ece4d4" stroke-opacity="0.35" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="6 5" />' +
+            '<path d="M108 156 C98 168 98 186 108 198 L124 198 C114 186 114 168 124 156 Z" fill="#17121c" stroke="#ece4d4" stroke-opacity="0.6" />' +
+            '<path d="M118 154 Q162 132 214 128" fill="none" stroke="#ece4d4" stroke-opacity="0.7" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="0.5 7" />' +
+            '<text x="94" y="181" text-anchor="end" class="x-map__village x-map__faint">far shore</text>';
         }
 
         function openMap() {
