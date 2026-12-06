@@ -178,6 +178,14 @@
         color: #8a4a17; transform: rotate(-0.6deg);
       }
       .x-scribble { color: #4a3f33; }
+      .x-page--given { border-style: dashed; background: rgba(35, 28, 20, 0.05); }
+      .x-page--given .x-page__name, .x-page--given dd, .x-page--given li, .x-page--given p:not(.x-given) { color: #6b5f50; }
+      .x-book .x-given {
+        display: inline-block; margin: 0 0 8px; padding: 2px 10px; border-radius: var(--r-pill);
+        background: var(--x-gold); color: #1a1408; font: var(--type-caption); font-family: var(--sans), system-ui, sans-serif;
+      }
+      .x-thread { display: inline-block; margin-left: 8px; vertical-align: middle; line-height: 0; }
+      .x-stat--word b { font-size: 20px; line-height: 1.25; padding: 6px 0 4px; }
       /* toast */
       .x-toast {
         position: fixed; left: 50%; bottom: 24px; z-index: 20; transform: translate(-50%, 20px);
@@ -227,7 +235,7 @@
 
       <main class="x-stage" id="stage" aria-live="polite"></main>
 
-      <p class="x-foot">Worldbuilding by Æther, with Corvin. Built by Hark from Corvin's specs and Open World Shape, Dec 5, 2026. Piece four: the Meres. Villager names in Priscoriel.</p>
+      <p class="x-foot">Worldbuilding by Æther, with Corvin. Built by Hark from Corvin's specs and Open World Shape, Dec 5, 2026. Piece five: the Gate of Kíllen. Villager names in Priscoriel.</p>
     </div>
 
     <div class="x-overlay" id="overlay" hidden>
@@ -376,6 +384,38 @@
         var ACT4 = { morning4: 1, shore4: 1, tide4: 1, start4: 1, cross4: 1, fail4: 1, wait4: 1, far4: 1, write4: 1, end4: 1 };
         var GOAL4 = "Cross the Meres on the firm sand. Listen for when.";
 
+        /* ---------- Act Five: the Gate of Kíllen ---------- */
+        var CLUES5 = {
+          gate: "The gate: a low stone arch under the halt-palm star (Stop here. You are safe here.), hung with carved wooden birds, a braided cord, a handwritten letter, a child's drawing. They hang what was made, not what was bought.",
+          shard: "A stormglass shard in the dirt at the gate's foot. Worth a lot anywhere else. Left there, not taken. Trade isn't wanted here.",
+          relbesh: "Rélbesh, the trader from Velan, sits by the gate. \"Velan's where I trade. Kíllen's where I come back to.\" He lives here. He looks at the book."
+        };
+
+        var OFFERS5 = [
+          { id: "nothing", label: "Walk through with empty hands." },
+          { id: "fish", label: "Offer the heron's silver fish, wrapped in leaves since the Heron's Isle." },
+          { id: "moth", label: "Coax a dusk-moth out of the lantern and offer it." },
+          { id: "shard", label: "Pick up the stormglass shard and offer it." },
+          { id: "flatter", label: "Write a quick page about how wonderful Kíllen is, and offer that." },
+          { id: "page", label: "Tear out one of your own bestiary pages." }
+        ];
+
+        var REASONS5 = [
+          { id: "ticket", label: "“So you'll let me in.”" },
+          { id: "true", label: "“Because it's true, and you should have it.”" },
+          { id: "proud", label: "“Because it's the one I'm proudest of.”" }
+        ];
+
+        var PAGES5 = {
+          salamander: "Salamander page",
+          heron: "Heron page",
+          asking: "Asking to pass",
+          crossing: "Reading the turn"
+        };
+
+        var ACT5 = { sand5: 1, signs5: 1, clueGate: 1, clueShard: 1, clueRelbesh: 1, keeper5: 1, give5: 1, refuse5: 1, pick5: 1, why5: 1, gave5: 1, write5: 1, end5: 1 };
+        var GOAL5 = "Reach Kíllen. Pass the gate as a guest.";
+
         var S;
         function fresh() {
           return {
@@ -426,8 +466,35 @@
               step: 0,
               crossed: false,
               wrote: false
+            },
+            a5: {
+              start: 0,
+              end: 0,
+              seen: {},
+              notes: [],
+              failed: {},
+              failCount: 0,
+              reached: false,
+              pick: "",
+              given: "",
+              guest: false,
+              wrote: false
             }
           };
+        }
+
+        function pageName5(id) {
+          return {
+            salamander: "The salamander page, “" + S.name + "”",
+            heron: "The heron page, “" + S.a2.name + "”",
+            asking: "Ways of Asking: Asking to pass",
+            crossing: "Ways of Crossing: Reading the turn"
+          }[id];
+        }
+
+        function refused5() {
+          var n = S.a5.failCount;
+          return n === 0 ? "none refused" : n + " refused";
         }
 
         function tries3() {
@@ -1478,6 +1545,268 @@
                 [clock(S.a4.end - S.start), "Total time"]
               ],
               choices: [
+                { label: "Continue: Act Five — The Gate of Kíllen", go: "sand5", gold: true },
+                { label: "Look at the map", go: "_map" },
+                { label: "Play again", go: "_reset" }
+              ]
+            };
+          },
+
+          /* ---------- Act Five: the Gate of Kíllen ---------- */
+          sand5: function () {
+            if (!S.a5.start) S.a5.start = Date.now();
+            return {
+              kicker: "Act Five · evening",
+              title: "The sand line",
+              text: [
+                "From the Meres' far shore, you follow the sand line toward the lanterns of Kíllen. Your socks have nearly forgiven you.",
+                "You check the lantern. Two dusk-moths, drinking quietly. Still reasonable."
+              ],
+              choices: [
+                { label: "Look at the map", go: "_map" },
+                { label: "Follow the sand line", go: "signs5", gold: true }
+              ]
+            };
+          },
+
+          signs5: function () {
+            var n = Object.keys(S.a5.seen).length;
+            var text = n === 0
+              ? ["The sand line ends at a low stone arch on the edge of Kíllen. Someone is sitting beside it. Before you go closer, you could look around."]
+              : ["You add it to the Field notes. Behind the arch, Kíllen's lanterns burn steady."];
+            var c = [
+              { label: "Look at the gate itself", go: "clueGate", seen: S.a5.seen.gate },
+              { label: "Look at the glint in the dirt at the gate's foot", go: "clueShard", seen: S.a5.seen.shard },
+              { label: "Look at the man sitting by the gate", go: "clueRelbesh", seen: S.a5.seen.relbesh }
+            ];
+            c.push({ label: n === 3 ? "You've seen enough. Walk up to the gate." : "Walk up to the gate", go: "keeper5", gold: true });
+            return { kicker: "Signs · " + n + " of 3 looked at", title: "A gate, hung with things", text: text, choices: c };
+          },
+
+          clueGate: function () {
+            note5("gate");
+            return {
+              kicker: "Look",
+              title: "Things people made",
+              text: [
+                "The gate is a low stone arch. Above it, someone has carved the halt-palm star: Stop here. You are safe here.",
+                "From its stones hang things people made: carved wooden birds, a braided cord, a letter folded in someone's handwriting, a child's drawing. Nothing on it was bought. You can tell. Bought things don't look this nervous."
+              ],
+              choices: [{ label: "Write it down and keep looking", go: "signs5" }]
+            };
+          },
+
+          clueShard: function () {
+            note5("shard");
+            return {
+              kicker: "Look",
+              title: "Left in the dirt",
+              text: [
+                "At the gate's foot, a shard of stormglass lies in the dirt, clouds turning slowly inside it. Anywhere else it would buy a boat.",
+                "Nobody dropped it. It was left there, and nobody has taken it. Whoever brought it was told no."
+              ],
+              choices: [{ label: "Write it down and keep looking", go: "signs5" }]
+            };
+          },
+
+          clueRelbesh: function () {
+            note5("relbesh");
+            return {
+              kicker: "Look",
+              title: "The trader, at home",
+              text: [
+                "By the gate, on an upturned crate, sits Rélbesh: the trader you watched walk into Velan, minus the pack. He recognises you, and nods at the bestiary under your arm.",
+                "<span class=\"x-say\">\"Velan's where I trade. Kíllen's where I come back to.\"</span>",
+                "He goes on looking at the book. Not at you. At the book."
+              ],
+              choices: [{ label: "Write it down and keep looking", go: "signs5" }]
+            };
+          },
+
+          keeper5: function () {
+            S.a5.reached = true;
+            return {
+              kicker: "The gate",
+              title: "The keeper of the gate",
+              text: [
+                "Rélbesh gets up, dusts off his knees, and steps into the arch. Not blocking. Keeping. <span class=\"x-say\">\"Evening, guest of Velan. I keep the gate here, when I'm home.\"</span>",
+                "<span class=\"x-say\">\"Nobody passes this gate empty-handed. That's the custom.\"</span>",
+                "<span class=\"x-say\">\"You have learned to ask. Now learn to give. A guest who only asks is a thief with manners. Give the village something true, and the gate will know it.\"</span>",
+                "<span class=\"x-say\">\"Not coin. We don't take coin. Something true, given freely.\"</span>"
+              ],
+              choices: [{ label: "Face the gate", go: "give5", gold: true }]
+            };
+          },
+
+          give5: function () {
+            var retry = S.a5.failCount > 0;
+            var text = retry
+              ? [
+                  "You stand before the arch again. Rélbesh is still beside it, still calling you guest.",
+                  "The gate hasn't closed for good. That's the chance: Kíllen is giving a guest another try."
+                ]
+              : [
+                  "The arch stands in front of you, hung with birds and cord and somebody's letter. Rélbesh waits beside it. Through it, Kíllen's lanterns.",
+                  "You take stock of what you're carrying."
+                ];
+            if (S.a5.failCount >= 2) text.push("Rélbesh says nothing, but his eyes go to the bestiary under your arm.");
+            var c = OFFERS5.map(function (o) {
+              return {
+                label: o.label,
+                go: o.id === "page" ? "pick5" : "refuse5",
+                arg: o.id,
+                disabled: !!S.a5.failed[o.id],
+                tag: S.a5.failed[o.id] ? "(refused)" : ""
+              };
+            });
+            return {
+              kicker: retry ? "Give · attempt " + (S.a5.failCount + 1) : "Give",
+              title: retry ? "The gate, again" : "Something true",
+              text: text,
+              choices: shuffle(c)
+            };
+          },
+
+          refuse5: function (id) {
+            if (!S.a5.failed[id]) { S.a5.failed[id] = true; S.a5.failCount++; }
+            var lines = {
+              nothing: [
+                "You walk toward the arch with empty hands. Rélbesh steps into it, unhurried, and stands there. <span class=\"x-say\">\"Empty hands.\"</span>",
+                "The gate stays shut to you. He isn't angry. It's just a fact about hands."
+              ],
+              fish: [
+                "You unwrap the leaves and hold out the heron's silver fish. It has held up remarkably well. Rélbesh looks at it kindly. <span class=\"x-say\">\"That's the heron's catch. You didn't make it and you didn't learn it.\"</span>",
+                "He folds the leaves back over it for you."
+              ],
+              moth: [
+                "You open the lantern to coax out a dusk-moth. The lantern dims. Rélbesh shakes his head. <span class=\"x-say\">\"They aren't yours. They're keeping you company.\"</span>",
+                "The moth goes back to drinking. You close the lantern, feeling slightly rude to it."
+              ],
+              shard: [
+                "You pick up the stormglass shard. It's worth more than everything in your pack. Rélbesh doesn't take it. <span class=\"x-say\">\"That's trade. The gate doesn't trade.\"</span>",
+                "You put it back in the dirt, exactly where it was."
+              ],
+              flatter: [
+                "You write a quick page: Kíllen, wonderful, lovely lanterns, very welcoming. Rélbesh reads it and hands it back. <span class=\"x-say\">\"You haven't been inside yet. That isn't true, it's polite.\"</span>",
+                "He's right. You haven't even seen the lanterns up close."
+              ],
+              ticket: [
+                "<span class=\"x-say\">\"So you'll let me in,\"</span> you say. Rélbesh hands the page back, gently. <span class=\"x-say\">\"Then it's a ticket, not a gift.\"</span>",
+                "You fold it back into the book. It's still yours. That was the problem."
+              ]
+            };
+            return {
+              kicker: "Refused",
+              title: id === "nothing" ? "Empty hands" : "Not like that",
+              text: lines[id].concat([
+                "You step back from the arch.",
+                "Kíllen does not harm guests. It refuses them."
+              ]),
+              quiet: "Gifts refused this act: " + S.a5.failCount,
+              choices: [{ label: "Step back and try again", go: "give5", gold: true }]
+            };
+          },
+
+          pick5: function () {
+            var c = ["salamander", "heron", "asking", "crossing"].map(function (id) {
+              return { label: pageName5(id), go: "why5", arg: id };
+            });
+            return {
+              kicker: "Give · your own page",
+              title: "Which page?",
+              text: [
+                "You open the bestiary. Every page in it cost you something: a scorched boot, wet socks, an evening of being told no.",
+                "Rélbesh doesn't say which. That's rather the point."
+              ],
+              choices: c
+            };
+          },
+
+          why5: function (id) {
+            S.a5.pick = id;
+            var c = REASONS5.map(function (r) {
+              var off = r.id === "ticket" && !!S.a5.failed.ticket;
+              return {
+                label: r.label,
+                go: r.id === "ticket" ? "refuse5" : "gave5",
+                arg: r.id,
+                disabled: off,
+                tag: off ? "(refused)" : ""
+              };
+            });
+            return {
+              kicker: "Give · why",
+              title: "“Why this one?”",
+              text: [
+                "You tear out " + esc(pageName5(id).replace(/^The /, "the ")) + ", carefully, along the stitching. It comes away easier than you'd like.",
+                "Rélbesh doesn't reach for it yet. <span class=\"x-say\">\"Why this one?\"</span>"
+              ],
+              choices: shuffle(c)
+            };
+          },
+
+          gave5: function (r) {
+            if (!S.a5.guest) {
+              S.a5.given = S.a5.pick;
+              S.a5.guest = true;
+              toast("Kíllen: you are a guest here.");
+            }
+            var first = r === "proud"
+              ? "<span class=\"x-say\">\"Because it's the one I'm proudest of.\"</span>"
+              : "<span class=\"x-say\">\"Because it's true, and you should have it.\"</span>";
+            return {
+              kicker: "Let in",
+              title: "The gate opens",
+              text: [
+                first + " Rélbesh takes the page and reads all of it, right there. Then he hangs it on the arch, among the carved birds and the letter, where the whole village will read it.",
+                "The gate opens. Nobody moves anything. It's simply open now.",
+                "A woman comes out from under the lanterns and ties a thin braided Kíllen thread to your bestiary's spine. <span class=\"x-say\">\"Now we know your handwriting,\"</span> says Rélbesh."
+              ],
+              quiet: "Your pencil is already out.",
+              choices: [{ label: "Write it down", go: "write5", gold: true }]
+            };
+          },
+
+          write5: function () {
+            if (!S.a5.wrote) {
+              S.a5.wrote = true;
+              updateBookBtn();
+              toast("New section: Ways of Giving.");
+            }
+            return {
+              kicker: "Write it down",
+              title: "Ways of Giving",
+              text: [
+                "One page lighter. You start a new section after Ways of Crossing: Ways of Giving. Entry one, Giving a true page.",
+                "Where the old page was, you write where it went: Given to Kíllen's gate. It still counts. You're certain of that."
+              ],
+              choices: [
+                { label: "Read the new section", go: "_book" },
+                { label: "Walk in under the arch", go: "end5", gold: true }
+              ]
+            };
+          },
+
+          end5: function () {
+            if (!S.a5.end) S.a5.end = Date.now();
+            return {
+              kicker: "Johnny's Arcadia",
+              title: "End of Act Five",
+              text: [
+                "Your page hangs on the arch among the carved birds and the letter, turning a little in the evening air. Somewhere in Kíllen, someone is already reading your handwriting."
+              ],
+              quiet: "Fel'lenak: still mist.",
+              stats: [
+                [(S.earned ? 1 : 0) + (S.a2.earned ? 1 : 0), "Creature pages"],
+                [S.a3.wrote ? 1 : 0, "Ways of Asking"],
+                [S.a4.wrote ? 1 : 0, "Ways of Crossing"],
+                [S.a5.wrote ? 1 : 0, "Ways of Giving"],
+                [S.a5.failCount, "Gifts refused"],
+                [PAGES5[S.a5.given] || "—", "The page you gave", "x-stat--word"],
+                [clock(S.a5.end - S.a5.start), "Act Five time"],
+                [clock(S.a5.end - S.start), "Total time"]
+              ],
+              choices: [
                 { label: "Look at the map", go: "_map" },
                 { label: "Play again", go: "_reset", gold: true }
               ]
@@ -1513,6 +1842,10 @@
           return arr;
         }
 
+        function note5(key) {
+          if (!S.a5.seen[key]) { S.a5.seen[key] = true; S.a5.notes.push(CLUES5[key]); }
+        }
+
         function note4(key) {
           if (!S.a4.heard[key]) { S.a4.heard[key] = true; S.a4.notes.push(CLUES4[key]); }
         }
@@ -1540,8 +1873,8 @@
           stage.classList.add("is-out");
           setTimeout(function () {
             render(scenes[id](arg));
-            goal.textContent = ACT4[id] ? GOAL4 : ACT3[id] ? GOAL3 : ACT2[id] ? GOAL2 : GOAL1;
-            goal.hidden = id === "arrival" || id === "end" || id === "camp" || id === "reply" || id === "camp2" || id === "end2" || id === "end3" || id === "end4";
+            goal.textContent = ACT5[id] ? GOAL5 : ACT4[id] ? GOAL4 : ACT3[id] ? GOAL3 : ACT2[id] ? GOAL2 : GOAL1;
+            goal.hidden = id === "arrival" || id === "end" || id === "camp" || id === "reply" || id === "camp2" || id === "end2" || id === "end3" || id === "end4" || id === "end5";
             window.scrollTo(0, 0);
             requestAnimationFrame(function () { stage.classList.remove("is-out"); busy = false; });
           }, instant ? 0 : 300);
@@ -1558,7 +1891,7 @@
           if (sc.hint) h += '<aside class="x-hint" aria-label="' + esc(sc.hint.title) + '"><p class="x-hint__head">' + esc(sc.hint.title) + "</p><p>" + esc(sc.hint.body) + "</p></aside>";
           if (sc.stats) {
             h += '<div class="x-stats">';
-            sc.stats.forEach(function (s) { h += '<div class="x-stat"><b>' + esc(s[0]) + "</b><span>" + esc(s[1]) + "</span></div>"; });
+            sc.stats.forEach(function (s) { h += '<div class="x-stat' + (s[2] ? " " + s[2] : "") + '"><b>' + esc(s[0]) + "</b><span>" + esc(s[1]) + "</span></div>"; });
             h += "</div>";
           }
           h += '<ul class="x-choices">';
@@ -1584,7 +1917,7 @@
 
         /* ---------- bestiary ---------- */
         function updateBookBtn() {
-          bookBtn.textContent = "Bestiary (" + ((S.earned ? 1 : 0) + (S.a2.earned ? 1 : 0) + (S.a3.wrote ? 1 : 0) + (S.a4.wrote ? 1 : 0)) + ")";
+          bookBtn.textContent = "Bestiary (" + ((S.earned ? 1 : 0) + (S.a2.earned ? 1 : 0) + (S.a3.wrote ? 1 : 0) + (S.a4.wrote ? 1 : 0) + (S.a5.wrote ? 1 : 0)) + ")";
         }
 
         function noteList(notes, empty) {
@@ -1595,14 +1928,14 @@
 
         function openBook3() {
           var h = "<h3>Black Sand Isle · Creature pages</h3>";
-          h += S.earned ? salamanderPage() : '<p class="x-empty">Nothing new yet. The island hasn\'t let you write anything down.</p>';
+          h += S.earned ? given5("salamander", salamanderPage()) : '<p class="x-empty">Nothing new yet. The island hasn\'t let you write anything down.</p>';
           h += "<h3>The Heron's Isle · Creature pages</h3>";
-          h += S.a2.earned ? heronPage() : '<p class="x-empty">Nothing yet. The heron hasn\'t let you write anything down.</p>';
+          h += S.a2.earned ? given5("heron", heronPage()) : '<p class="x-empty">Nothing yet. The heron hasn\'t let you write anything down.</p>';
           h += "<h3>Ways of Asking</h3>";
           if (!S.a3.wrote) {
             h += '<p class="x-empty">Nothing yet. Velan hasn\'t let you in.</p>';
           } else {
-            h += '<div class="x-page">' +
+            h += (S.a5.given === "asking" ? '<div class="x-page x-page--given"><p class="x-given">Given to Kíllen\'s gate</p>' : '<div class="x-page">') +
               '<p class="x-page__name">1. Asking to pass</p>' +
               '<p class="x-page__sci">Learned in Velan, from Kesh\'hal</p>' +
               "<ol><li>Stop at the edge.</li><li>Find the one you're passing.</li><li>Say it out loud: “May I pass?”</li><li>Wait for the answer.</li></ol>" +
@@ -1615,7 +1948,7 @@
             if (!S.a4.wrote) {
               h += '<p class="x-empty">Nothing yet. The Meres haven\'t let you across.</p>';
             } else {
-              h += '<div class="x-page">' +
+              h += (S.a5.given === "crossing" ? '<div class="x-page x-page--given"><p class="x-given">Given to Kíllen\'s gate</p>' : '<div class="x-page">') +
                 '<p class="x-page__name">1. Reading the turn</p>' +
                 '<p class="x-page__sci">Learned on the Meres, from the water</p>' +
                 "<ol><li>Shutter the lantern.</li><li>Stand still.</li><li>Listen until the hiss of the outgoing water stops. That is your moment.</li>" +
@@ -1625,18 +1958,35 @@
                 "</div>";
             }
           }
+          if (S.a5.start) {
+            h += "<h3>Ways of Giving</h3>";
+            if (!S.a5.wrote) {
+              h += '<p class="x-empty">Nothing yet. Kíllen\'s gate hasn\'t let you through.</p>';
+            } else {
+              h += '<div class="x-page">' +
+                '<p class="x-page__name">1. Giving a true page</p>' +
+                '<p class="x-page__sci">Learned at Kíllen\'s gate, from Rélbesh</p>' +
+                "<ol><li>Give something that is yours: made by you, learned by you, true.</li><li>Not taken, not traded, not invented.</li>" +
+                "<li>Give it so they have it, not so you get past.</li><li>Then let it go.</li></ol>" +
+                "<dl><dt>Gave</dt><dd>" + esc(pageName5(S.a5.given)) + "</dd><dt>Gifts</dt><dd>" + esc(refused5()) + "</dd></dl>" +
+                "<p><i>A guest who only asks is a thief with manners.</i></p>" +
+                "</div>";
+            }
+          }
           h += "<h3>People</h3>";
           if (!S.a3.wrote) {
             h += '<p class="x-empty">Nobody written down yet.</p>';
           } else {
             h += '<ul class="x-people">' + PEOPLE.map(function (p) {
-              return "<li><b>" + esc(p[0]) + "</b> <i>(“" + esc(p[1]) + "”)</i>. " + esc(p[2]) + "</li>";
+              var d = p[0] === "Rélbesh" && S.a5.wrote ? "Trader; lives in Kíllen and keeps its gate. Will answer Johnny's questions from here on." : p[2];
+              return "<li><b>" + esc(p[0]) + "</b> <i>(“" + esc(p[1]) + "”)</i>. " + esc(d) + "</li>";
             }).join("") + "</ul>";
           }
           h += "<h3>Field notes · Act One, Black Sand Isle</h3>" + noteList(S.notes, "No notes from this act.");
           h += "<h3>Field notes · Act Two, The Heron's Isle</h3>" + noteList(S.a2.notes, "No notes from this act.");
           h += "<h3>Field notes · Act Three, Velan</h3>" + noteList(S.a3.notes, "No notes yet. Look around before you walk to the lane's edge.");
           if (S.a4.start) h += "<h3>Field notes · Act Four, The Meres</h3>" + noteList(S.a4.notes, "Nothing heard yet. Stand still and listen.");
+          if (S.a5.start) h += "<h3>Field notes · Act Five, Kíllen</h3>" + noteList(S.a5.notes, "No notes yet. Look around before you walk up to the gate.");
           h += "<h3>Earlier scribbles (the tutorial)</h3><ul class=\"x-scribble\">" +
             "<li>the big quiet ones</li><li>lantern-drinkers</li><li>do-not-swat (see: eyebrow incident)</li></ul>";
           bookBody.innerHTML = h;
@@ -1671,7 +2021,17 @@
             "</div>";
         }
 
+        function given5(id, html) {
+          if (S.a5.given !== id) return html;
+          return html.replace('<div class="x-page">', '<div class="x-page x-page--given"><p class="x-given">Given to Kíllen\'s gate</p>');
+        }
+
         function openBook() {
+          document.getElementById("bookTitle").innerHTML = "Johnny's Bestiary" + (S.a5.guest
+            ? ' <span class="x-thread" role="img" aria-label="with a braided Kíllen thread tied to the spine" title="A braided Kíllen thread, tied to the spine">' +
+              '<svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><path d="M1 7 C5 1 9 13 13 7 S21 1 25 7 S31 13 33 7" fill="none" stroke="#c4621d" stroke-width="2" stroke-linecap="round" />' +
+              '<path d="M1 7 C5 13 9 1 13 7 S21 13 25 7 S31 1 33 7" fill="none" stroke="#8a4a17" stroke-width="2" stroke-linecap="round" /></svg></span>'
+            : "");
           if (S.a3.start) { openBook3(); return; }
           var a2 = !!S.a2.start;
           var h = "<h3>" + (a2 ? "Black Sand Isle · Pages earned" : "Pages earned") + "</h3>";
@@ -1752,7 +2112,8 @@
           var label = "Map of the archipelago: Black Sand Isle" + (r2 ? " and the Heron's Isle, joined by a low-tide sand path" : "; the second island is still mist") +
             (done2 ? "; the Heron's Isle is checked off, the next island is still mist" : "") + ". Castle Fulcor on the horizon, other islands in mist." +
             " At the castle's foot, three villages: Velan" + (S.a3.guest ? ", visited as a guest and checked off" : S.a3.reached ? ", seen in outline" : ", still mist") +
-            (S.a3.start ? ", joined to the Heron's Isle by a shore path" : "") + "; Kíllen and Fel'lenak, still mist." +
+            (S.a3.start ? ", joined to the Heron's Isle by a shore path" : "") +
+            (S.a5.guest ? "; Kíllen, in outline with its gate, entered as a guest and checked off; Fel'lenak, still mist." : S.a5.reached ? "; Kíllen, seen in outline with its gate; Fel'lenak, still mist." : "; Kíllen and Fel'lenak, still mist.") +
             (S.a4.crossed ? " The Twilight Meres are crossable from Velan's shore to a far shore, with firm-sand lines showing and the mist thinned; a dotted line leads from the far shore toward Kíllen." : "");
           var s = '<svg class="x-map" viewBox="0 0 400 320" role="img" aria-label="' + esc(label) + '">' +
             '<defs><filter id="xmist" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6" /></filter>' +
@@ -1765,7 +2126,7 @@
             mist(55, 135, 34, 18) + mist(170, 118, 30, 16) + mist(372, 302, 22, 12) + mist(196, 296, 26, 14) +
             (S.a4.crossed ? meresWater() : "") +
             '<text x="180" y="176" text-anchor="middle" class="x-map__water">The Twilight Meres</text>' +
-            village(236, 126) + '<text x="236" y="152" text-anchor="middle" class="x-map__village x-map__faint">Kíllen</text>' +
+            (S.a5.reached ? killenOutline() : village(236, 126) + '<text x="236" y="152" text-anchor="middle" class="x-map__village x-map__faint">Kíllen</text>') +
             village(370, 126) + '<text x="370" y="152" text-anchor="middle" class="x-map__village x-map__faint">Fel\'lenak</text>';
           if (S.a3.start) s += '<path d="M338 220 Q388 196 330 150" fill="none" stroke="#ece4d4" stroke-opacity="0.7" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="0.5 7" />';
           if (S.a3.reached) {
@@ -1798,6 +2159,17 @@
             s += mist(290, 215, 52, 30);
           }
           return s + "</svg>";
+        }
+
+        function killenOutline() {
+          var s = '<path d="M208 138 L222 138 M210 138 L210 129 L216 123 L222 129 L222 138 M228 138 L228 127 Q238 115 248 127 L248 138" fill="none" stroke="#ece4d4" stroke-opacity="0.85" stroke-width="1.5" stroke-linejoin="round" />' +
+            '<path d="M234 120 L238 116 L242 120" fill="none" stroke="#d9b45a" stroke-width="1.2" stroke-linecap="round" />' +
+            '<text x="230" y="154" text-anchor="middle" class="x-map__village">Kíllen — gate</text>';
+          if (S.a5.guest) {
+            s += '<circle cx="258" cy="124" r="7" fill="#d9b45a" />' +
+              '<path d="M254.5 124 L257 126.5 L261.5 121" fill="none" stroke="#1a1408" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />';
+          }
+          return s;
         }
 
         function meresWater() {
