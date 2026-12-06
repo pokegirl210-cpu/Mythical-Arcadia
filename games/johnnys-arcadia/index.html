@@ -2054,7 +2054,7 @@
               text: [
                 "You write both lines, side by side. Neither crossed out. The page seals, and the two lines lock in place next to each other, like they were always going to.",
                 "The door opens. Vaelin writes one entry in his ledger and closes it.",
-                "Beyond the school, on the horizon, a castle you haven't seen before stands dark and unlit. The castle is where the holding gets tested. Not today."
+                "You look further down, past the school. Castle Fulcor stands on the horizon, clearer from here than it has ever been. The castle is where the holding gets tested. Not today."
               ],
               quiet: "Your pencil is already out.",
               choices: [{ label: "Write it down", go: "write6", gold: true }]
@@ -2089,7 +2089,7 @@
               text: [
                 "The door of Lûmenra stands open behind you. In the courtyard, your shadow still falls both ways. You've stopped checking."
               ],
-              quiet: "Fel'lenak: still mist. The other schools: still mist. The castle: waiting.",
+              quiet: "Fel'lenak: still mist. The other schools: still mist. Castle Fulcor: waiting.",
               stats: [
                 [(S.earned ? 1 : 0) + (S.a2.earned ? 1 : 0), "Creature pages"],
                 [S.a3.wrote ? 1 : 0, "Ways of Asking"],
@@ -2433,7 +2433,7 @@
             (S.a3.start ? ", joined to the Heron's Isle by a shore path" : "") +
             (S.a5.guest ? "; Kíllen, in outline with its gate, entered as a guest and checked off; Fel'lenak, still mist." : S.a5.reached ? "; Kíllen, seen in outline with its gate; Fel'lenak, still mist." : "; Kíllen and Fel'lenak, still mist.") +
             (S.a4.crossed ? " The Twilight Meres are crossable from Velan's shore to a far shore, with firm-sand lines showing and the mist thinned; a dotted line leads from the far shore toward Kíllen." : "") +
-            (S.a6.start ? " A road climbs from Kíllen to Lûmenra, the first school" + (S.a6.student ? ", in outline and checked off: Johnny is a student there. Beyond it, a faint unlit castle on the horizon, not yet reachable." : S.a6.reached ? ", seen in outline." : ", still mist.") : "");
+            (S.a6.start ? " A road climbs from Kíllen to Lûmenra, the first school" + (S.a6.student ? ", in outline and checked off: Johnny is a student there. Further down, past it, Castle Fulcor on the horizon, seen, not visited." : S.a6.reached ? ", seen in outline." : ", still mist.") : "");
           var s = '<svg class="x-map" viewBox="0 0 400 320" role="img" aria-label="' + esc(label) + '">' +
             '<defs><filter id="xmist" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6" /></filter>' +
             '<radialGradient id="xwater" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#1c1740" /><stop offset="1" stop-color="#0d0b1f" /></radialGradient></defs>' +
@@ -2494,10 +2494,6 @@
 
         function lumenra() {
           var s = '<path d="M206 126 Q170 94 124 98" fill="none" stroke="#ece4d4" stroke-opacity="0.7" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="0.5 7" />';
-          if (S.a6.student) {
-            s += '<path d="M72 72 L72 58 L78 58 L78 50 L84 50 L84 58 L92 58 L92 42 L98 32 L104 42 L104 58 L112 58 L112 50 L118 50 L118 58 L124 58 L124 72 Z" fill="#ece4d4" fill-opacity="0.08" stroke="#ece4d4" stroke-opacity="0.3" stroke-width="1" stroke-linejoin="round" />' +
-              '<text x="98" y="24" text-anchor="middle" class="x-map__village x-map__faint">castle — not yet</text>';
-          }
           if (S.a6.reached) {
             s += '<path d="M80 104 L120 104 M84 104 L84 88 L88 80 L92 88 L92 104 M92 104 L92 94 L108 94 L108 104 M108 104 L108 86 L112 78 L116 86 L116 104 M97 104 L97 100 Q100 96 103 100 L103 104" fill="none" stroke="#ece4d4" stroke-opacity="0.85" stroke-width="1.5" stroke-linejoin="round" />' +
               '<text x="100" y="117" text-anchor="middle" class="x-map__village">Lûmenra — school</text>';
