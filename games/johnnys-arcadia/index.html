@@ -154,6 +154,15 @@
         background: transparent; color: #231c14; font: var(--type-label); font-family: var(--sans), system-ui, sans-serif; cursor: pointer;
       }
       .x-empty { color: #6b5f50; font-style: italic; }
+      .x-hint {
+        margin: 4px 0 8px; padding: 14px 16px; border-radius: var(--r-m);
+        background: #f1e8d6; color: #231c14; border-left: 3px solid #c4621d;
+      }
+      .x-hint__head {
+        margin: 0 0 6px; font: var(--type-caption); font-family: var(--sans), system-ui, sans-serif;
+        letter-spacing: 0.14em; text-transform: uppercase; color: #8a4a17;
+      }
+      .x-hint p:last-child { margin: 0; font-family: var(--x-serif); font-size: 17px; line-height: 1.5; }
       .x-page {
         margin-top: 8px; padding: 16px; border-radius: var(--r-m);
         border: 1px solid rgba(35, 28, 20, 0.2); background: rgba(255, 255, 255, 0.45);
@@ -353,7 +362,15 @@
           turn: "After the quiet: a soft drawing-in, like a breath taken through teeth. The water has turned.",
           fish: "A heron fishing beside the line makes no sound at all.",
           behind: "On the last stretch, the drawing-in started behind me. Kept the pace.",
-          wait: "Sat out a whole tide: the drawing-in, high still water, the long hiss going out, the hiss thinning."
+          wait: "Sat out a whole tide: the drawing-in, high still water, the long hiss going out, the hiss thinning.",
+          hint: "Shutter the lantern first. Then listen, and keep listening, until the hiss stops. Cross the moment it stops, not one listen later. On the sand, always listen before you step, let the heron fish, and don't run when the water turns behind you."
+        };
+
+        var MISSED4 = {
+          "too early": "The sand was still soft. The water hadn't finished leaving.",
+          "too late": "I heard it turn and went anyway. Or I listened one time too many.",
+          "too loud": "Light on the water. The heron didn't care for it.",
+          "without listening": "I stopped listening. The sand noticed."
         };
 
         var ACT4 = { morning4: 1, shore4: 1, tide4: 1, start4: 1, cross4: 1, fail4: 1, wait4: 1, far4: 1, write4: 1, end4: 1 };
@@ -1090,7 +1107,7 @@
                   "The lane runs ahead, lanterns burning, every door sealed and starred. Kesh'hal waits beside you. Across the lane, on her step, the old woman hums.",
                   "Nobody is stopping you. That's what makes it hard."
                 ];
-            if (S.a3.failCount >= 2) text.push("Kesh'hal says nothing, but her eyes go to the lane step, where Kílmek is humming.");
+            if (S.a3.failCount >= 2) text.push("Kesh'hal says nothing, but her eyes go to the lane step, where the old woman is humming.");
             var c = APPROACHES3.map(function (a) {
               return {
                 label: a.label,
@@ -1392,7 +1409,9 @@
           },
 
           wait4: function () {
+            var t = S.a4;
             note4("wait");
+            if (t.missed >= 2) note4("hint");
             return {
               kicker: "Waiting",
               title: "A whole tide",
@@ -1400,6 +1419,8 @@
                 "You sit on the shore, wring out your socks, and let the whole tide go by.",
                 "First the drawing-in, soft, like breath through teeth. Then high water, still and full of moons. Then the long hiss, going out. Then the hiss, thinning."
               ],
+              quiet: t.missed >= 1 ? MISSED4[t.log[t.log.length - 1]] || "" : "",
+              hint: t.missed >= 2 ? { title: "What the water's been saying", body: CLUES4.hint } : null,
               choices: [{ label: "Wait for the next low tide", go: "tide4", arg: "new", gold: true }]
             };
           },
@@ -1468,7 +1489,7 @@
           var t = S.a4;
           if (t.listens < t.slackAt - 1) { note4("steady"); return STEADY[(t.vary + t.listens) % STEADY.length]; }
           if (t.listens === t.slackAt - 1) { note4("thin"); return "The hiss is thinner now."; }
-          if (t.listens === t.slackAt) { note4("stop"); return "The hiss stops. Everything is very quiet. The moons lie perfectly still."; }
+          if (t.listens === t.slackAt) { note4("stop"); return "The hiss stops. Everything is very quiet. The moons lie perfectly still." + (t.missed >= 2 ? " This is the quiet. Now." : ""); }
           note4("turn");
           if (t.listens === t.slackAt + 1) return "Under the quiet, a soft drawing-in, like a breath taken through teeth. The water has turned.";
           return "The drawing-in is louder now. The shallows creep back up the sand.";
@@ -1534,6 +1555,7 @@
           sc.text.forEach(function (p) { h += "<p>" + p + "</p>"; });
           if (sc.quiet) h += '<p class="x-quiet">' + esc(sc.quiet) + "</p>";
           h += "</div>";
+          if (sc.hint) h += '<aside class="x-hint" aria-label="' + esc(sc.hint.title) + '"><p class="x-hint__head">' + esc(sc.hint.title) + "</p><p>" + esc(sc.hint.body) + "</p></aside>";
           if (sc.stats) {
             h += '<div class="x-stats">';
             sc.stats.forEach(function (s) { h += '<div class="x-stat"><b>' + esc(s[0]) + "</b><span>" + esc(s[1]) + "</span></div>"; });
