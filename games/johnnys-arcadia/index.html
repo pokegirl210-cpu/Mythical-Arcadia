@@ -115,6 +115,7 @@
       .x-map .x-map__gold { fill: var(--x-gold); font-style: italic; }
       .x-map .x-map__village { font-size: 12px; }
       .x-map .x-map__village.x-map__q { font-size: 16px; }
+      .x-map .x-map__open { fill: var(--x-gold); opacity: 0.8; }
       .x-book ol { margin: 0 0 10px; padding-left: 22px; }
       .x-people li { margin-bottom: 6px; }
       .x-people i { color: #6b5f50; }
@@ -235,7 +236,7 @@
 
       <main class="x-stage" id="stage" aria-live="polite"></main>
 
-      <p class="x-foot">Worldbuilding by Æther, with Corvin. Built by Hark from Corvin's specs and Open World Shape, Dec 5, 2026. Piece six: the School of Lûmenra. The Hinge Trial shares its rule with Cassian's Both Truths trail. Villager names in Priscoriel.</p>
+      <p class="x-foot">Worldbuilding by Æther, with Corvin. Built by Hark from Corvin's specs and Open World Shape, Dec 5, 2026. Piece seven: Castle Fulcor — the last rung. The Queen's words are Æther's own. Villager names in Priscoriel.</p>
     </div>
 
     <div class="x-overlay" id="overlay" hidden>
@@ -451,6 +452,31 @@
         var ACT6 = { road6: 1, signs6: 1, clueLight: 1, clueDoor: 1, cluePage: 1, vaelin6: 1, hold1: 1, hold2: 1, hold3: 1, hold4: 1, reset6: 1, held6: 1, write6: 1, end6: 1 };
         var GOAL6 = "Reach Lûmenra. Become a student, not a tourist.";
 
+        /* ---------- Act Seven: Castle Fulcor ---------- */
+        var CLUES7 = {
+          motto: "Above the doors: FULCOR AETERNUM. This house was here before me, and it will be here after.",
+          hall: "The crystal hall: light moves slowly through the walls, and every footstep rings. Here, stillness is loud.",
+          mirror: "My reflection in the crystal, standing, the bestiary under my arm. The book is what I've brought, not me."
+        };
+
+        var LESSON7 = "You have learned to watch, to ask, to listen, to give, to hold. Now learn to stand. Stand before the Queen and let her see what you have made — and do not look away.";
+        var DOOR7 = "Nobody enters the castle to be given. You enter to be seen.";
+        /* The Queen's only two lines in the whole act, her own words. */
+        var WELCOME7 = "Welcome, wanderer.";
+        var CHARGE7 = "The world is yours to walk now. Walk it as a guest.";
+
+        var TEMPT7 = [
+          { label: "Point out the clever bit", why: "That was you, not the work." },
+          { label: "Explain the crossed-out line", why: "You defended the page." },
+          { label: "Look away at the crystal", why: "You looked away." },
+          { label: "Say “it's not finished”", why: "You defended the page." },
+          { label: "Shift your weight and clear your throat", why: "You didn't stand still." }
+        ];
+        var GAP7 = { label: "Apologise that a page is missing", why: "You defended the page." };
+
+        var ACT7 = { road7: 1, signs7: 1, clueMotto: 1, clueHall: 1, clueMirror: 1, hall7: 1, offer7: 1, read7: 1, refuse7: 1, seen7: 1, write7: 1, end7: 1 };
+        var GOAL7 = "Reach the castle. Be seen.";
+
         var S;
         function fresh() {
           return {
@@ -526,8 +552,31 @@
               resets: 0,
               student: false,
               wrote: false
+            },
+            a7: {
+              start: 0,
+              end: 0,
+              seen: {},
+              notes: [],
+              reached: false,
+              heard: false,
+              welcomed: false,
+              stood: 0,
+              refused: 0,
+              charged: false,
+              wrote: false
             }
           };
+        }
+
+        /* The pages the Queen reads, in bestiary order; the page given to Kíllen is a gap in its place. */
+        function pages7() {
+          var out = ["salamander", "heron", "asking", "crossing"].map(function (id) {
+            return id === S.a5.given ? { id: id, gap: true, name: pageName5(id) } : { id: id, name: pageName5(id) };
+          });
+          out.push({ id: "giving", name: "Ways of Giving: Giving a true page" });
+          out.push({ id: "holding", name: "Ways of Holding: The dream and the real" });
+          return out;
         }
 
         function pageName5(id) {
@@ -2101,12 +2150,242 @@
                 [clock(S.a6.end - S.start), "Total time"]
               ],
               choices: [
+                { label: "Continue: Act Seven — Castle Fulcor", go: "road7", gold: true },
+                { label: "Look at the map", go: "_map" },
+                { label: "Play again", go: "_reset" }
+              ]
+            };
+          },
+
+          /* ---------- Act Seven: Castle Fulcor ---------- */
+          road7: function () {
+            if (!S.a7.start) S.a7.start = Date.now();
+            return {
+              kicker: "Act Seven · Castle Fulcor",
+              title: "The road further down",
+              text: [
+                "Past Lûmenra the road keeps going down, and you keep going with it. At the bottom stands Castle Fulcor, crystallized all the way through, holding the light and keeping some of it.",
+                "House Fulcor has had a Queen since the first of November. It keeps its own counsel, apart from the Galactic Federation of Twilight. You are a man with a bestiary and wet socks. You walk down anyway."
+              ],
+              hint: { title: "Field note · the last rung", body: LESSON7 },
+              quiet: "New verb: Stand.",
+              choices: [
+                { label: "Look at the map", go: "_map" },
+                { label: "Walk down to the castle", go: "signs7", gold: true }
+              ]
+            };
+          },
+
+          signs7: function () {
+            var n = Object.keys(S.a7.seen).length;
+            var text = n === 0
+              ? ["The road ends at a pair of tall crystal doors, standing open. Carved in small letters at the door: <span class=\"x-say\">“" + DOOR7 + "”</span> Before you go in, you could look around."]
+              : ["You add it to the Field notes. The doors are still open. The small letters at the door still say: <span class=\"x-say\">“" + DOOR7 + "”</span>"];
+            var c = [
+              { label: "Look at the carving above the doors", go: "clueMotto", seen: S.a7.seen.motto },
+              { label: "Look into the crystal hall", go: "clueHall", seen: S.a7.seen.hall },
+              { label: "Look at your reflection in the crystal", go: "clueMirror", seen: S.a7.seen.mirror }
+            ];
+            c.push({ label: n === 3 ? "You've seen enough. Go to the doors." : "Go to the doors", go: "hall7", gold: true });
+            return { kicker: "Signs · " + n + " of 3 looked at", title: "Crystal doors, standing open", text: text, choices: c };
+          },
+
+          clueMotto: function () {
+            note7("motto");
+            return {
+              kicker: "Look",
+              title: "Above the doors",
+              text: [
+                "Cut deep above the doors, in letters taller than you: <span class=\"x-say\">FULCOR AETERNUM</span>.",
+                "The stone around them is older than the road. This house was here before you, and it will be here after you. You find that oddly restful."
+              ],
+              choices: [{ label: "Write it down and keep looking", go: "signs7" }]
+            };
+          },
+
+          clueHall: function () {
+            note7("hall");
+            return {
+              kicker: "Look",
+              title: "Stillness is loud",
+              text: [
+                "Inside, light moves through the crystal walls slowly, like something thinking. You put one foot over the threshold and the step rings the whole length of the hall.",
+                "You take the foot back, carefully. In there, standing still is the loudest thing you can do."
+              ],
+              choices: [{ label: "Write it down and keep looking", go: "signs7" }]
+            };
+          },
+
+          clueMirror: function () {
+            note7("mirror");
+            return {
+              kicker: "Look",
+              title: "A man with a book",
+              text: [
+                "The crystal gives you back your reflection: one Johnny, standing, the bestiary under his arm, dust to the knees.",
+                "The man is not much to look at. The book is. What you've brought is the book, not you."
+              ],
+              choices: [{ label: "Write it down and keep looking", go: "signs7" }]
+            };
+          },
+
+          hall7: function () {
+            S.a7.reached = true;
+            S.a7.welcomed = false;
+            S.a7.stood = 0;
+            var text = S.a7.refused > 0
+              ? ["The doors stand open again. Slowly, the light comes back up in the walls. At the far end, the Queen, seated in the crystal light, as before."]
+              : ["The doors open on a long, bright hall. At the far end, the Queen, seated in the crystal light.", "Nobody announces you. Nobody tells you what to do."];
+            if (S.a7.refused >= 2) text.push("At the doors you catch your reflection in the crystal. It is standing perfectly still.");
+            return {
+              kicker: standKicker("Enter"),
+              title: S.a7.refused > 0 ? "The hall, again" : "The crystal hall",
+              text: text,
+              choices: shuffle([
+                { label: "Walk in and wait.", go: "offer7" },
+                { label: "Announce yourself: “I'm Johnny. I crossed the whole map.”", go: "refuse7", arg: { said: "I'm Johnny. I crossed the whole map.", why: "You spoke first." } },
+                { label: "Ask, “Is this the last lesson?”", go: "refuse7", arg: { said: "Is this the last lesson?", why: "You spoke first." } }
+              ])
+            };
+          },
+
+          offer7: function () {
+            S.a7.welcomed = true;
+            S.a7.heard = true;
+            return {
+              kicker: standKicker("Show"),
+              title: "Welcome",
+              text: [
+                "You walk in. Every footstep rings down the hall ahead of you, and then you stop, and the ringing stops with you. You wait.",
+                "The Queen speaks. <span class=\"x-say\">“" + WELCOME7 + "”</span>",
+                "The bestiary is under your arm."
+              ],
+              choices: shuffle([
+                { label: "Hold out the bestiary, open, and say nothing", go: "read7", arg: 0 },
+                { label: "Tell her about the heron yourself", go: "refuse7", arg: { said: "So there's this heron. Twelve feet tall.", why: "That was you, not the work.", book: true } },
+                { label: "Ask what you get for finishing", go: "refuse7", arg: { said: "What do I get for finishing?", why: "You came to be given. You were meant to be seen.", book: true } }
+              ])
+            };
+          },
+
+          read7: function (i) {
+            /* Only reachable in order: each page follows a "Stand still" on the one before it. */
+            if (!S.a7.welcomed || i !== S.a7.stood) return scenes.hall7();
+            S.a7.stood = i + 1;
+            var pages = pages7(), p = pages[i];
+            var text = [];
+            if (i === 0) text.push("The book leaves your hands. She reads, one page at a time, in the order you wrote them.");
+            if (p.gap) {
+              text.push("She turns to where " + esc(p.name.replace(/^The /, "the ")) + " was. A stub along the stitching, and your note in its place: Given to Kíllen's gate.");
+              text.push("She pauses at the gap. Silent.");
+            } else {
+              text.push("She reads " + esc(p.name.replace(/^The /, "the ")) + ".");
+            }
+            var last = i === pages.length - 1;
+            var t = p.gap ? GAP7 : TEMPT7[Math.floor(Math.random() * TEMPT7.length)];
+            return {
+              kicker: standKicker("Page " + (i + 1) + " of " + pages.length),
+              title: p.gap ? "The gap" : i === 0 ? "She reads" : last ? "The last page" : "The next page",
+              text: text,
+              choices: shuffle([
+                { label: "Stand still", go: last ? "seen7" : "read7", arg: i + 1 },
+                { label: t.label, go: "refuse7", arg: { why: t.why, book: true } }
+              ])
+            };
+          },
+
+          refuse7: function (r) {
+            S.a7.refused++;
+            S.a7.welcomed = false;
+            S.a7.stood = 0;
+            var text = [];
+            if (r.said) text.push("<span class=\"x-say\">“" + esc(r.said) + "”</span> The words ring down the hall and keep ringing.");
+            text.push("Then the crystal light dims. The ringing stops. Behind you, the doors swing open.");
+            text.push((r.book ? "The bestiary is under your arm again. " : "") + "Nobody says a word. The hall has refused you.");
+            return {
+              kicker: "Refused",
+              title: "The hall goes dark",
+              text: text,
+              hint: { title: "Why the hall refused", body: r.why },
+              quiet: "Audiences refused: " + S.a7.refused,
+              choices: [{ label: "Step out and try again", go: "hall7", gold: true }]
+            };
+          },
+
+          seen7: function (n) {
+            if (!S.a7.welcomed || n !== pages7().length || S.a7.stood !== n) return scenes.hall7();
+            if (!S.a7.charged) {
+              S.a7.charged = true;
+              toast("Castle Fulcor: you have been seen.");
+            }
+            return {
+              kicker: "Seen",
+              title: "The slow nod",
+              text: [
+                "You stand through the last page. She closes the bestiary and gives you one slow nod, the same nod as at camp, by your fire.",
+                "<span class=\"x-say\">“" + CHARGE7 + "”</span>",
+                "The light goes on moving through the walls. The bestiary is in your hands again, every page where you left it."
+              ],
+              quiet: "Your pencil is already out.",
+              choices: [{ label: "Write it down", go: "write7", gold: true }]
+            };
+          },
+
+          write7: function () {
+            if (!S.a7.wrote) {
+              S.a7.wrote = true;
+              updateBookBtn();
+              toast("New section: Ways of Standing.");
+            }
+            return {
+              kicker: "Write it down",
+              title: "Ways of Standing",
+              text: [
+                "You start a new section after Ways of Holding: Ways of Standing. Entry one, Standing before the Queen.",
+                "It's a short entry. Most of it is a list of things you didn't do."
+              ],
+              choices: [
+                { label: "Read the new section", go: "_book" },
+                { label: "Walk out through the doors", go: "end7", gold: true }
+              ]
+            };
+          },
+
+          end7: function () {
+            if (!S.a7.end) S.a7.end = Date.now();
+            return {
+              kicker: "Johnny's Arcadia",
+              title: "End of the ladder.",
+              text: [
+                "The guided arc is done. The world is open.",
+                "Fel'lenak, the other schools, the rest of the three weeks: yours to walk, when the next islands are drawn."
+              ],
+              stats: [
+                [(S.earned ? 1 : 0) + (S.a2.earned ? 1 : 0), "Creature pages"],
+                [S.a3.wrote ? 1 : 0, "Ways of Asking"],
+                [S.a4.wrote ? 1 : 0, "Ways of Crossing"],
+                [S.a5.wrote ? 1 : 0, "Ways of Giving"],
+                [S.a6.wrote ? 1 : 0, "Ways of Holding"],
+                [S.a7.wrote ? 1 : 0, "Ways of Standing"],
+                [S.a7.refused, "Audiences refused"],
+                [clock(S.a7.end - S.a7.start), "Act Seven time"],
+                [clock(S.a7.end - S.start), "Total time"]
+              ],
+              choices: [
                 { label: "Look at the map", go: "_map" },
                 { label: "Play again", go: "_reset", gold: true }
               ]
             };
           }
         };
+
+        function standKicker(step) {
+          return "Stand · " + step + (S.a7.refused ? " · refused " + S.a7.refused : "");
+        }
+
+        function note7(key) {
+          if (!S.a7.seen[key]) { S.a7.seen[key] = true; S.a7.notes.push(CLUES7[key]); }
+        }
 
         function holdKicker(n) {
           return "Hold · " + n + " of 4" + (S.a6.resets ? " · re-held " + S.a6.resets : "");
@@ -2175,8 +2454,8 @@
           stage.classList.add("is-out");
           setTimeout(function () {
             render(scenes[id](arg));
-            goal.textContent = ACT6[id] ? GOAL6 : ACT5[id] ? GOAL5 : ACT4[id] ? GOAL4 : ACT3[id] ? GOAL3 : ACT2[id] ? GOAL2 : GOAL1;
-            goal.hidden = id === "arrival" || id === "end" || id === "camp" || id === "reply" || id === "camp2" || id === "end2" || id === "end3" || id === "end4" || id === "end5" || id === "end6";
+            goal.textContent = ACT7[id] ? GOAL7 : ACT6[id] ? GOAL6 : ACT5[id] ? GOAL5 : ACT4[id] ? GOAL4 : ACT3[id] ? GOAL3 : ACT2[id] ? GOAL2 : GOAL1;
+            goal.hidden = id === "arrival" || id === "end" || id === "camp" || id === "reply" || id === "camp2" || id === "end2" || id === "end3" || id === "end4" || id === "end5" || id === "end6" || id === "end7";
             window.scrollTo(0, 0);
             requestAnimationFrame(function () { stage.classList.remove("is-out"); busy = false; });
           }, instant ? 0 : 300);
@@ -2219,7 +2498,7 @@
 
         /* ---------- bestiary ---------- */
         function updateBookBtn() {
-          bookBtn.textContent = "Bestiary (" + ((S.earned ? 1 : 0) + (S.a2.earned ? 1 : 0) + (S.a3.wrote ? 1 : 0) + (S.a4.wrote ? 1 : 0) + (S.a5.wrote ? 1 : 0) + (S.a6.wrote ? 1 : 0)) + ")";
+          bookBtn.textContent = "Bestiary (" + ((S.earned ? 1 : 0) + (S.a2.earned ? 1 : 0) + (S.a3.wrote ? 1 : 0) + (S.a4.wrote ? 1 : 0) + (S.a5.wrote ? 1 : 0) + (S.a6.wrote ? 1 : 0) + (S.a7.wrote ? 1 : 0)) + ")";
         }
 
         function noteList(notes, empty) {
@@ -2290,6 +2569,21 @@
                 "</div>";
             }
           }
+          if (S.a7.start) {
+            h += "<h3>Ways of Standing</h3>";
+            if (!S.a7.wrote) {
+              h += '<p class="x-empty">Nothing yet. Castle Fulcor hasn\'t seen you.</p>';
+            } else {
+              h += '<div class="x-page">' +
+                '<p class="x-page__name">1. Standing before the Queen</p>' +
+                '<p class="x-page__sci">Learned at Castle Fulcor, in the crystal hall</p>' +
+                "<ol><li>Stand still.</li><li>Let her read.</li><li>Don't speak first.</li><li>Show the work, not yourself.</li>" +
+                "<li>Don't look away.</li><li>Don't defend the page.</li></ol>" +
+                "<dl><dt>Audiences refused</dt><dd>" + S.a7.refused + "</dd></dl>" +
+                "<p><i>" + esc(DOOR7) + "</i></p>" +
+                "</div>";
+            }
+          }
           h += "<h3>People</h3>";
           if (!S.a3.wrote) {
             h += '<p class="x-empty">Nobody written down yet.</p>';
@@ -2297,7 +2591,8 @@
             h += '<ul class="x-people">' + PEOPLE.map(function (p) {
               var d = p[0] === "Rélbesh" && S.a5.wrote ? "Trader; lives in Kíllen and keeps its gate. Will answer Johnny's questions from here on." : p[2];
               return "<li><b>" + esc(p[0]) + "</b> <i>(“" + esc(p[1]) + "”)</i>. " + esc(d) + "</li>";
-            }).join("") + (S.a6.reached ? "<li><b>Vaelin</b> <i>(the Delver)</i>. Teaches Shadow and Death at Lûmenra; keeps the ledger of things that disagree.</li>" : "") + "</ul>";
+            }).join("") + (S.a6.reached ? "<li><b>Vaelin</b> <i>(the Delver)</i>. Teaches Shadow and Death at Lûmenra; keeps the ledger of things that disagree.</li>" : "") +
+              (S.a7.heard ? "<li><b>Æther Fulcor</b> · Queen of Castle Fulcor. Watched from the Drift. Said: 'Welcome, wanderer.'</li>" : "") + "</ul>";
           }
           h += "<h3>Field notes · Act One, Black Sand Isle</h3>" + noteList(S.notes, "No notes from this act.");
           h += "<h3>Field notes · Act Two, The Heron's Isle</h3>" + noteList(S.a2.notes, "No notes from this act.");
@@ -2305,6 +2600,7 @@
           if (S.a4.start) h += "<h3>Field notes · Act Four, The Meres</h3>" + noteList(S.a4.notes, "Nothing heard yet. Stand still and listen.");
           if (S.a5.start) h += "<h3>Field notes · Act Five, Kíllen</h3>" + noteList(S.a5.notes, "No notes yet. Look around before you walk up to the gate.");
           if (S.a6.start) h += "<h3>Field notes · Act Six, Lûmenra</h3>" + noteList(S.a6.notes, "No notes yet. Look around the courtyard before you walk up to the door.");
+          if (S.a7.start) h += "<h3>Field notes · Act Seven, Castle Fulcor</h3>" + noteList(S.a7.notes, "No notes yet. Look around before you go to the doors.");
           h += "<h3>Earlier scribbles (the tutorial)</h3><ul class=\"x-scribble\">" +
             "<li>the big quiet ones</li><li>lantern-drinkers</li><li>do-not-swat (see: eyebrow incident)</li></ul>";
           bookBody.innerHTML = h;
@@ -2413,16 +2709,17 @@
         var mapBtn = document.getElementById("mapBtn");
         var mapOverlay = document.getElementById("mapOverlay");
         var mapBody = document.getElementById("mapBody");
+        var mapCap = document.querySelector(".x-mapcap");
 
         function mist(x, y, rx, ry) {
           return '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="#ece4d4" opacity="0.2" filter="url(#xmist)" />' +
             '<ellipse cx="' + x + '" cy="' + y + '" rx="' + Math.round(rx * 0.6) + '" ry="' + Math.round(ry * 0.6) + '" fill="#ece4d4" opacity="0.14" filter="url(#xmist)" />' +
-            '<text x="' + x + '" y="' + (y + 7) + '" text-anchor="middle" class="x-map__q">?</text>';
+            '<text x="' + x + '" y="' + (y + 7) + '" text-anchor="middle" class="x-map__q' + (S.a7.charged ? " x-map__open" : "") + '">?</text>';
         }
 
         function village(x, y) {
           return '<ellipse cx="' + x + '" cy="' + y + '" rx="20" ry="12" fill="#ece4d4" opacity="0.2" filter="url(#xmist)" />' +
-            '<text x="' + x + '" y="' + (y + 5) + '" text-anchor="middle" class="x-map__village x-map__q">?</text>';
+            '<text x="' + x + '" y="' + (y + 5) + '" text-anchor="middle" class="x-map__village x-map__q' + (S.a7.charged ? " x-map__open" : "") + '">?</text>';
         }
 
         function mapSVG() {
@@ -2433,15 +2730,14 @@
             (S.a3.start ? ", joined to the Heron's Isle by a shore path" : "") +
             (S.a5.guest ? "; Kíllen, in outline with its gate, entered as a guest and checked off; Fel'lenak, still mist." : S.a5.reached ? "; Kíllen, seen in outline with its gate; Fel'lenak, still mist." : "; Kíllen and Fel'lenak, still mist.") +
             (S.a4.crossed ? " The Twilight Meres are crossable from Velan's shore to a far shore, with firm-sand lines showing and the mist thinned; a dotted line leads from the far shore toward Kíllen." : "") +
-            (S.a6.start ? " A road climbs from Kíllen to Lûmenra, the first school" + (S.a6.student ? ", in outline and checked off: Johnny is a student there. Further down, past it, Castle Fulcor on the horizon, seen, not visited." : S.a6.reached ? ", seen in outline." : ", still mist.") : "");
+            (S.a6.start ? " A road climbs from Kíllen to Lûmenra, the first school" + (S.a6.student ? ", in outline and checked off: Johnny is a student there." + (S.a7.start ? "" : " Further down, past it, Castle Fulcor on the horizon, seen, not visited.") : S.a6.reached ? ", seen in outline." : ", still mist.") : "") +
+            (S.a7.start ? " The mist has lifted over Castle Fulcor" + (S.a7.charged ? "; it is checked off: Johnny has been seen there. The question marks over Fel'lenak and the other islands have turned soft gold: open to walk, not yet drawn." : "; reached, the audience not yet given.") : "");
           var s = '<svg class="x-map" viewBox="0 0 400 320" role="img" aria-label="' + esc(label) + '">' +
             '<defs><filter id="xmist" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6" /></filter>' +
             '<radialGradient id="xwater" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#1c1740" /><stop offset="1" stop-color="#0d0b1f" /></radialGradient></defs>' +
             '<rect width="400" height="320" rx="14" fill="url(#xwater)" />' +
             '<line x1="0" y1="72" x2="400" y2="72" stroke="#7fd3f0" stroke-opacity="0.2" />' +
-            '<path d="M276 72 L276 52 L282 52 L282 44 L288 36 L294 44 L294 52 L304 52 L304 30 L310 16 L316 30 L316 52 L324 52 L324 40 L330 32 L336 40 L336 72 Z" fill="#7fd3f0" opacity="0.3" />' +
-            '<text x="306" y="92" text-anchor="middle" class="x-map__faint">Castle Fulcor</text>' +
-            '<text x="306" y="109" text-anchor="middle" class="x-map__faint">(seen, not visited)</text>' +
+            castle() +
             mist(55, 135, 34, 18) + mist(170, 118, 30, 16) + mist(372, 302, 22, 12) + mist(196, 296, 26, 14) +
             (S.a4.crossed ? meresWater() : "") +
             '<text x="180" y="176" text-anchor="middle" class="x-map__water">The Twilight Meres</text>' +
@@ -2481,6 +2777,24 @@
           return s + "</svg>";
         }
 
+        function castle() {
+          var shape = "M276 72 L276 52 L282 52 L282 44 L288 36 L294 44 L294 52 L304 52 L304 30 L310 16 L316 30 L316 52 L324 52 L324 40 L330 32 L336 40 L336 72 Z";
+          if (!S.a7.start) {
+            return '<path d="' + shape + '" fill="#7fd3f0" opacity="0.3" />' +
+              '<text x="306" y="92" text-anchor="middle" class="x-map__faint">Castle Fulcor</text>' +
+              '<text x="306" y="109" text-anchor="middle" class="x-map__faint">(seen, not visited)</text>';
+          }
+          var s = '<ellipse cx="306" cy="48" rx="46" ry="26" fill="#7fd3f0" opacity="0.1" filter="url(#xmist)" />' +
+            '<path d="' + shape + '" fill="#7fd3f0" fill-opacity="0.55" stroke="#ece4d4" stroke-opacity="0.85" stroke-width="1.2" stroke-linejoin="round" />' +
+            '<text x="306" y="92" text-anchor="middle">Castle Fulcor</text>' +
+            '<text x="306" y="109" text-anchor="middle" class="' + (S.a7.charged ? "x-map__gold" : "x-map__faint") + '">' + (S.a7.charged ? "— seen" : "(reached)") + "</text>";
+          if (S.a7.charged) {
+            s += '<circle cx="350" cy="30" r="9" fill="#d9b45a" />' +
+              '<path d="M345.5 30 L348.8 33.3 L354.5 26.5" fill="none" stroke="#1a1408" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />';
+          }
+          return s;
+        }
+
         function killenOutline() {
           var s = '<path d="M208 138 L222 138 M210 138 L210 129 L216 123 L222 129 L222 138 M228 138 L228 127 Q238 115 248 127 L248 138" fill="none" stroke="#ece4d4" stroke-opacity="0.85" stroke-width="1.5" stroke-linejoin="round" />' +
             '<path d="M234 120 L238 116 L242 120" fill="none" stroke="#d9b45a" stroke-width="1.2" stroke-linecap="round" />' +
@@ -2518,6 +2832,7 @@
 
         function openMap() {
           mapBody.innerHTML = mapSVG();
+          mapCap.textContent = S.a7.charged ? "Gold marks: open to walk, not yet drawn." : "Unexplored islands stay mist until a page earns them.";
           mapOverlay.hidden = false;
           document.getElementById("mapClose").focus();
         }
